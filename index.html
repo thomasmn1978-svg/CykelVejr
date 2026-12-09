@@ -2,557 +2,186 @@
 <html lang="da">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Rutevejr for cykelryttere</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Se vejret langs din cykelrute på de tidspunkter, du passerer – med modvind, medvind og bedste starttid." />
+    <title>CykelVejr – rutevejr for cykelryttere</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232f6bff'/><text x='50' y='68' font-size='56' text-anchor='middle'>🚴</text></svg>" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
     <style>
+        /* ================= Tema ================= */
         :root {
-            --bg: #030712;
-            --panel: rgba(8, 13, 23, 0.96);
-            --panel-strong: rgba(3, 7, 18, 0.99);
-            --card: #0b1220;
-            --card-soft: #111827;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --accent: #00e5ff;
-            --accent-2: #39ff88;
-            --warning: #facc15;
-            --danger: #ff4d4d;
-            --border: rgba(148, 163, 184, 0.22);
-            --shadow: 0 24px 70px rgba(0, 0, 0, 0.70);
+            color-scheme: light;
+            --bg: #eef1f7;
+            --surface: #ffffff;
+            --surface-2: #f3f5fa;
+            --surface-3: #e8ecf4;
+            --text: #0f172a;
+            --text-2: #334155;
+            --muted: #6b778c;
+            --line: rgba(15, 23, 42, 0.08);
+            --line-strong: rgba(15, 23, 42, 0.14);
+            --accent: #2f6bff;
+            --accent-soft: rgba(47, 107, 255, 0.10);
+            --accent-ink: #ffffff;
+            --head: #e5484d;
+            --head-soft: rgba(229, 72, 77, 0.11);
+            --tail: #18a957;
+            --tail-soft: rgba(24, 169, 87, 0.11);
+            --cross: #e59a0b;
+            --cross-soft: rgba(229, 154, 11, 0.13);
+            --calm: #94a3b8;
+            --warn-soft: rgba(229, 154, 11, 0.12);
+            --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+            --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.08);
+            --radius: 22px;
+            --radius-sm: 14px;
+            --font: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
 
-        * { box-sizing: border-box; }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+                --bg: #0b0f17;
+                --surface: #121826;
+                --surface-2: #192133;
+                --surface-3: #222c41;
+                --text: #eef2f8;
+                --text-2: #c6cfdd;
+                --muted: #8a96ab;
+                --line: rgba(255, 255, 255, 0.07);
+                --line-strong: rgba(255, 255, 255, 0.13);
+                --accent: #5b8cff;
+                --accent-soft: rgba(91, 140, 255, 0.15);
+                --head: #ff6b6f;
+                --head-soft: rgba(255, 107, 111, 0.14);
+                --tail: #3ddc84;
+                --tail-soft: rgba(61, 220, 132, 0.13);
+                --cross: #ffb84d;
+                --cross-soft: rgba(255, 184, 77, 0.14);
+                --warn-soft: rgba(255, 184, 77, 0.12);
+                --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+                --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+            }
+        }
+
+        /* ================= Grundlag ================= */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         html, body {
             height: 100%;
             margin: 0;
             overflow: hidden;
-            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background:
-                radial-gradient(circle at top left, rgba(0, 229, 255, 0.12), transparent 30%),
-                radial-gradient(circle at bottom right, rgba(57, 255, 136, 0.08), transparent 36%),
-                var(--bg);
+            background: var(--bg);
             color: var(--text);
+            font-family: var(--font);
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
         }
+
+        button, input { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        [hidden] { display: none !important; }
 
         #map {
-            height: 100%;
-            width: 100%;
-            background: #050816;
-            filter: saturate(1.06) contrast(1.05);
-        }
-
-        #panel {
-            position: absolute;
-            top: 14px;
-            right: 14px;
-            z-index: 1000;
-            width: min(410px, calc(100vw - 28px));
-            max-height: calc(100vh - 28px);
-            overflow-y: auto;
-            padding: 16px;
-            background: var(--panel);
-            backdrop-filter: blur(18px);
-            border: 1px solid var(--border);
-            border-top: 1px solid rgba(0, 229, 255, 0.38);
-            border-radius: 24px;
-            box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.04);
-            overscroll-behavior: contain;
-        }
-
-        #panelHandle {
-            display: none;
-            width: 52px;
-            height: 5px;
-            border: 0;
-            border-radius: 999px;
-            background: rgba(203, 213, 225, 0.65);
-            margin: 0 auto 12px;
-            padding: 0;
-        }
-
-        .app-title {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            align-items: flex-start;
-            margin-bottom: 12px;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 1.15rem;
-            line-height: 1.15;
-            letter-spacing: -0.02em;
-        }
-
-        .subtitle {
-            margin: 4px 0 0;
-            color: var(--muted);
-            font-size: 0.82rem;
-        }
-
-        .badge {
-            flex: 0 0 auto;
-            padding: 6px 9px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.12);
-            color: #bae6fd;
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            font-size: 0.72rem;
-            font-weight: 700;
-        }
-
-        .section {
-            background: rgba(17, 24, 39, 0.72);
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            padding: 12px;
-            margin-top: 10px;
-        }
-
-        .section-title {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-            font-weight: 800;
-            font-size: 0.9rem;
-        }
-
-        .input-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .input-group.full { grid-column: 1 / -1; }
-
-        label {
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: #cbd5e1;
-        }
-
-        input {
-            width: 100%;
-            min-height: 42px;
-            padding: 10px 11px;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            background: #0f172a !important;
-            color: var(--text);
-            font: inherit;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-        }
-
-        input[readonly] {
-            color: #e0f2fe;
-            background: rgba(14, 165, 233, 0.08);
-        }
-
-        .btn {
-            width: 100%;
-            border: 0;
-            border-radius: 14px;
-            padding: 12px 14px;
-            min-height: 44px;
-            cursor: pointer;
-            font-weight: 850;
-            color: white;
-            background: linear-gradient(135deg, #0284c7, #22c55e);
-            box-shadow: 0 14px 30px rgba(2, 132, 199, 0.22);
-            text-align: center;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn.secondary {
-            background: rgba(148, 163, 184, 0.14);
-            box-shadow: none;
-            border: 1px solid var(--border);
-            color: #e2e8f0;
-        }
-
-        .btn-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 10px;
-        }
-
-        .top-actions {
-            margin-top: 0;
-            margin-bottom: 12px;
-        }
-
-        #route-info {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-        }
-
-        .stat {
-            padding: 9px;
-            background: rgba(15, 23, 42, 0.7);
-            border-radius: 14px;
-            border: 1px solid rgba(148, 163, 184, 0.16);
-        }
-
-        .stat small {
-            display: block;
-            color: var(--muted);
-            font-size: 0.68rem;
-            margin-bottom: 3px;
-        }
-
-        .stat strong {
-            font-size: 0.9rem;
-        }
-
-        #status {
-            color: #bae6fd;
-            font-size: 0.78rem;
-            line-height: 1.35;
-            margin-top: 8px;
-        }
-
-        .poi-card {
-            position: relative;
-            margin-top: 10px;
-            padding: 12px;
-            background: rgba(15, 23, 42, 0.88);
-            border: 1px solid rgba(148, 163, 184, 0.2);
-            border-left: 5px solid var(--accent);
-            border-radius: 16px;
-        }
-
-        .poi-card.start { border-left-color: var(--accent-2); }
-        .poi-card.finish { border-left-color: var(--warning); }
-
-        .poi-top {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            align-items: flex-start;
-        }
-
-        .poi-name {
-            font-weight: 900;
-            letter-spacing: -0.01em;
-        }
-
-        .poi-meta {
-            color: var(--muted);
-            font-size: 0.76rem;
-            margin-top: 3px;
-        }
-
-        .weather {
-            margin-top: 9px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 7px;
-            font-size: 0.8rem;
-        }
-
-        .weather-line {
-            padding: 8px;
-            border-radius: 12px;
-            background: rgba(31, 41, 55, 0.72);
-        }
-
-        .weather-line.full { grid-column: 1 / -1; }
-
-        .delete-btn {
-            background: rgba(239, 68, 68, 0.12);
-            color: #fecaca;
-            border: 1px solid rgba(239, 68, 68, 0.28);
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 900;
-            padding: 4px 8px;
-            line-height: 1;
-        }
-
-        .wind-arrow {
-            display: inline-block;
-            color: #fde68a;
-            font-size: 1.1em;
-            font-weight: 900;
-            margin-left: 4px;
-            transform-origin: center;
-        }
-
-        #welcome-popup {
             position: fixed;
             inset: 0;
-            z-index: 2500;
-            display: grid;
-            place-items: center;
-            padding: 20px;
-            background: rgba(2, 6, 23, 0.68);
-            backdrop-filter: blur(8px);
+            background: var(--bg);
         }
 
-        #welcome-popup.hidden {
-            display: none !important;
-            pointer-events: none !important;
+        .leaflet-control-attribution {
+            background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+            color: var(--muted) !important;
+            font-size: 10px !important;
+            border-radius: 8px 0 0 0;
         }
+        .leaflet-control-attribution a { color: var(--muted) !important; }
 
-        .welcome-card {
-            position: relative;
-            width: min(450px, 100%);
-            padding: 22px;
-            border-radius: 24px;
-            background: var(--panel-strong);
-            border: 1px solid rgba(56, 189, 248, 0.38);
-            box-shadow: var(--shadow);
+        .leaflet-bar {
+            border: 0 !important;
+            box-shadow: var(--shadow-sm) !important;
+            border-radius: 12px !important;
+            overflow: hidden;
         }
-
-        .welcome-close {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            width: 40px;
-            height: 40px;
-            border-radius: 999px;
-            border: 1px solid rgba(148, 163, 184, 0.30);
-            background: rgba(15, 23, 42, 0.88);
-            color: var(--text);
-            font-size: 1.35rem;
-            font-weight: 900;
-            line-height: 1;
-            cursor: pointer;
+        .leaflet-bar a {
+            background: var(--surface) !important;
+            color: var(--text) !important;
+            border-bottom-color: var(--line) !important;
+            width: 38px !important;
+            height: 38px !important;
+            line-height: 38px !important;
         }
-
-        .welcome-card h2 { margin: 0 0 10px; }
-        .welcome-card p { color: #cbd5e1; line-height: 1.45; }
 
         .leaflet-popup-content-wrapper, .leaflet-popup-tip {
-            background: #0f172a !important;
+            background: var(--surface);
             color: var(--text);
+            box-shadow: var(--shadow-lg);
         }
+        .leaflet-popup-content-wrapper { border-radius: 16px; }
+        .leaflet-popup-content { margin: 12px 14px; font-size: 13px; line-height: 1.45; }
+        .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
 
-        .flatpickr-calendar {
-            background: #0f172a !important;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            color: var(--text);
-        }
-
-        .flatpickr-day,
-        .flatpickr-weekday,
-        .flatpickr-current-month,
-        .flatpickr-current-month input.cur-year,
-        .flatpickr-time input,
-        .flatpickr-time .flatpickr-time-separator,
-        .flatpickr-time .flatpickr-am-pm,
-        .flatpickr-monthDropdown-months,
-        .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
-            color: var(--text) !important;
-        }
-
-        .flatpickr-monthDropdown-months,
-        .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month,
-        .flatpickr-current-month input.cur-year,
-        .flatpickr-time input {
-            background: #0f172a !important;
-        }
-
-        .flatpickr-day:hover,
-        .flatpickr-day:focus {
-            background: rgba(14, 165, 233, 0.28) !important;
-            border-color: rgba(14, 165, 233, 0.60) !important;
-            color: var(--text) !important;
-        }
-
-        .flatpickr-day.today {
-            border-color: var(--accent) !important;
-        }
-
-        .flatpickr-day.prevMonthDay,
-        .flatpickr-day.nextMonthDay,
-        .flatpickr-day.flatpickr-disabled {
-            color: #64748b !important;
-        }
-
-        .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
-            background: #0284c7 !important;
-            border-color: #0284c7 !important;
-        }
-
-        .flatpickr-time, .flatpickr-months .flatpickr-month {
-            background: #0f172a !important;
-            color: var(--text);
-        }
-
-        /* Mørk baggrund i native dato/tidsvælger */
-        input[type="date"],
-        input[type="time"] {
-            color-scheme: dark;
-            background: #0f172a !important;
-            color: var(--text) !important;
-        }
-
-        input[type="date"]::-webkit-calendar-picker-indicator,
-        input[type="time"]::-webkit-calendar-picker-indicator {
-            filter: invert(1);
-            cursor: pointer;
-        }
-
-
-        .coverage-warning {
-            grid-column: 1 / -1;
-            padding: 10px;
-            border-radius: 12px;
-            background: rgba(250, 204, 21, 0.12);
-            border: 1px solid rgba(250, 204, 21, 0.35);
-            color: #fde68a;
-            font-weight: 700;
-        }
-
-        .data-time {
-            color: var(--muted);
-            font-size: 0.78rem;
-        }
-
-        .poi-card {
-            background: linear-gradient(180deg, rgba(15, 23, 42, .98), rgba(3, 7, 18, .96));
-            border: 1px solid rgba(148, 163, 184, .22);
-            border-left: 4px solid var(--accent);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 12px 32px rgba(0,0,0,.28);
-        }
-
-        .poi-card.start { border-left-color: var(--accent-2); }
-        .poi-card.finish { border-left-color: var(--warning); }
-        .poi-card { cursor: pointer; }
-
-        .btn {
-            background: linear-gradient(135deg, #00bcd4, #0ea5e9);
-            color: #001018;
-            font-weight: 900;
-            letter-spacing: .01em;
-        }
-
-        .btn.secondary {
-            background: rgba(15, 23, 42, .92);
-            color: var(--text);
-            border: 1px solid rgba(0, 229, 255, .32);
-        }
-
-        .custom-marker.user-point-marker > div {
-            background: #38bdf8;
-            color: #06101f;
-        }
-
-        /* Mere kompakte vejrpunkter i menuen */
-        .poi-card {
-            margin-top: 7px;
-            padding: 8px 9px;
-            border-radius: 13px;
-        }
-
-        .poi-top {
-            gap: 7px;
-        }
-
-        .poi-name {
-            font-size: 0.88rem;
-            line-height: 1.15;
-        }
-
-        .poi-meta {
-            font-size: 0.70rem;
-            margin-top: 1px;
-        }
-
-        .weather {
-            margin-top: 6px;
-            gap: 5px;
-            font-size: 0.74rem;
-        }
-
-        .weather-line {
-            padding: 6px 7px;
-            border-radius: 10px;
-        }
-
-        .delete-btn {
-            padding: 3px 7px;
-        }
-
-        #route-info { grid-template-columns: repeat(2, 1fr); }
-
-        #hint, .hint {
-            color: var(--muted);
-            font-size: 0.8rem;
-            line-height: 1.35;
-            margin-top: 8px;
-        }
-
-        .muted { color: var(--muted); }
-
-        .section-title .route-name {
-            color: var(--muted);
-            font-weight: 600;
-            font-size: 0.75rem;
-            max-width: 65%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .btn.small {
-            min-height: 38px;
-            padding: 8px 10px;
-            font-size: 0.82rem;
-        }
-
-        .wind-effect { font-weight: 800; border: 1px solid transparent; }
-        .wind-effect.head { background: rgba(255, 77, 77, 0.14); color: #fecaca; border-color: rgba(255, 77, 77, 0.32); }
-        .wind-effect.tail { background: rgba(57, 255, 136, 0.11); color: #bbf7d0; border-color: rgba(57, 255, 136, 0.30); }
-        .wind-effect.cross { background: rgba(250, 204, 21, 0.10); color: #fde68a; border-color: rgba(250, 204, 21, 0.28); }
-        .wind-effect.calm { color: var(--muted); font-weight: 600; }
-        .wind-effect small { font-weight: 600; opacity: 0.85; }
-
-        .weather .data-time {
-            grid-column: 1 / -1;
-            font-size: 0.68rem;
-            padding: 0 2px;
-        }
-
-        #summary {
+        .pin {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: 800;
+            font-size: 13px;
+            border: 3px solid #fff;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
         }
+        .pin.start { background: var(--tail); }
+        .pin.finish { background: #0f172a; }
+        .pin.user { background: var(--accent); }
 
-        #summary .tip {
-            grid-column: 1 / -1;
-            padding: 9px 10px;
-            border-radius: 12px;
-            background: rgba(0, 229, 255, 0.08);
-            border: 1px solid rgba(0, 229, 255, 0.25);
-            color: #cffafe;
-            font-size: 0.78rem;
-            line-height: 1.4;
+        /* ================= Flydende kontroller ================= */
+        .map-fab {
+            position: fixed;
+            z-index: 900;
+            right: 14px;
+            top: calc(14px + var(--safe-top) + 86px);
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 0;
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow-sm);
+            display: grid;
+            place-items: center;
         }
+        .map-fab svg { width: 20px; height: 20px; }
+
+        #toast {
+            position: fixed;
+            z-index: 2000;
+            left: 50%;
+            top: calc(14px + var(--safe-top));
+            transform: translate(-50%, -20px);
+            max-width: min(520px, calc(100vw - 28px));
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--text) 92%, transparent);
+            color: var(--bg);
+            font-size: 13.5px;
+            font-weight: 600;
+            line-height: 1.3;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+            text-align: center;
+        }
+        #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
         #drop-overlay {
             position: fixed;
@@ -560,225 +189,755 @@
             z-index: 3000;
             display: none;
             place-items: center;
-            background: rgba(2, 6, 23, 0.72);
-            backdrop-filter: blur(6px);
+            background: color-mix(in srgb, var(--bg) 70%, transparent);
+            backdrop-filter: blur(8px);
             pointer-events: none;
         }
-
         #drop-overlay.show { display: grid; }
-
         #drop-overlay div {
-            padding: 28px 34px;
+            padding: 30px 38px;
             border: 2px dashed var(--accent);
             border-radius: 24px;
-            font-size: 1.1rem;
+            background: var(--surface);
             font-weight: 800;
-            color: #cffafe;
-            background: rgba(3, 7, 18, 0.9);
+            font-size: 18px;
+            box-shadow: var(--shadow-lg);
         }
 
-        .leaflet-popup-content { font-size: 0.82rem; line-height: 1.4; }
+        /* ================= Panel / bottom sheet ================= */
+        #panel {
+            position: fixed;
+            z-index: 1000;
+            top: 16px;
+            left: 16px;
+            bottom: 16px;
+            width: 408px;
+            display: flex;
+            flex-direction: column;
+            background: color-mix(in srgb, var(--surface) 94%, transparent);
+            backdrop-filter: blur(20px) saturate(1.4);
+            -webkit-backdrop-filter: blur(20px) saturate(1.4);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
 
-        #elevationProfile { margin-top: 10px; display: none; }
+        .sheet-grab {
+            flex: 0 0 auto;
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid var(--line);
+            touch-action: none;
+        }
+
+        .grabber { display: none; }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(140deg, var(--accent), #7c5cff);
+            color: #fff;
+            font-size: 20px;
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+        }
+
+        .brand-text { flex: 1; min-width: 0; }
+        .brand-text h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+        .brand-text p {
+            margin: 2px 0 0;
+            font-size: 13px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .icon-btn {
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--surface-2);
+            color: var(--text);
+            display: grid;
+            place-items: center;
+            transition: background .15s ease, transform .1s ease;
+        }
+        .icon-btn:hover { background: var(--surface-3); }
+        .icon-btn:active { transform: scale(0.94); }
+        .icon-btn svg { width: 19px; height: 19px; }
+        .icon-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+        .icon-btn.spinning svg { animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .glance {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .glance:empty { display: none; }
+        .glance span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+            font-size: 12.5px;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .glance .g-head { background: var(--head-soft); color: var(--head); border-color: transparent; }
+        .glance .g-tail { background: var(--tail-soft); color: var(--tail); border-color: transparent; }
+        .glance .g-cross { background: var(--cross-soft); color: var(--cross); border-color: transparent; }
+
+        .sheet-body {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 14px 14px calc(18px + var(--safe-bottom));
+            scrollbar-width: thin;
+        }
+
+        /* ================= Kort / sektioner ================= */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 14px;
+        }
+        #tabOverview { display: flex; flex-direction: column; gap: 12px; }
+        #tabOverview > * { margin: 0; }
+        .card-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 0 0 10px;
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        /* Tom tilstand */
+        .empty {
+            text-align: center;
+            padding: 26px 18px 20px;
+            border: 1.5px dashed var(--line-strong);
+            border-radius: 20px;
+            background: var(--surface-2);
+        }
+        .empty .big { font-size: 44px; line-height: 1; }
+        .empty h2 { margin: 12px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
+        .empty p { margin: 0 auto 16px; color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 300px; }
+        .features {
+            list-style: none;
+            margin: 18px 0 0;
+            padding: 0;
+            display: grid;
+            gap: 10px;
+            text-align: left;
+        }
+        .features li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            font-size: 13.5px;
+            color: var(--text-2);
+            line-height: 1.4;
+        }
+        .features li span:first-child {
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: var(--surface);
+            border: 1px solid var(--line);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 46px;
+            padding: 0 18px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            font-weight: 700;
+            font-size: 14.5px;
+            background: var(--accent);
+            color: var(--accent-ink);
+            box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+            transition: transform .1s ease, filter .15s ease;
+        }
+        .btn:hover { filter: brightness(1.06); }
+        .btn:active { transform: scale(0.97); }
+        .btn.ghost {
+            background: var(--surface-2);
+            color: var(--text);
+            border-color: var(--line);
+            box-shadow: none;
+        }
+        .btn.danger { color: var(--head); }
+        .btn svg { width: 18px; height: 18px; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        /* Turindstillinger */
+        .setup {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr 1.1fr;
+            gap: 8px;
+        }
+        .field {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 8px 11px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+            min-width: 0;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .field label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+        .field input {
+            width: 100%;
+            border: 0;
+            outline: none;
+            background: transparent;
+            padding: 0;
+            font-size: 16px;
+            font-weight: 700;
+            min-height: 22px;
+            cursor: pointer;
+        }
+        .stepper { display: flex; align-items: center; gap: 4px; }
+        .stepper input {
+            text-align: center;
+            cursor: text;
+            -moz-appearance: textfield;
+        }
+        .stepper input::-webkit-outer-spin-button,
+        .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .stepper button {
+            flex: 0 0 auto;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            border: 0;
+            background: var(--surface-3);
+            font-weight: 800;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .unit { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+        /* Faner */
+        .tabs {
+            position: sticky;
+            top: -14px;
+            z-index: 5;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            margin: 12px -14px 12px;
+            padding: 8px 14px;
+            background: color-mix(in srgb, var(--surface) 92%, transparent);
+            backdrop-filter: blur(12px);
+        }
+        .tabs-inner {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+        }
+        .tab {
+            min-height: 38px;
+            border: 0;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .tab[aria-selected="true"] {
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: var(--shadow-sm);
+        }
+        .tab .count {
+            min-width: 20px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 12px;
+        }
+
+        /* Hero */
+        .hero {
+            border-radius: 20px;
+            padding: 16px;
+            color: #fff;
+            background:
+                radial-gradient(circle at 100% 0%, rgba(255,255,255,0.18), transparent 45%),
+                linear-gradient(135deg, var(--accent), #7c5cff);
+            box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 30%, transparent);
+        }
+        .hero-times {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 10px;
+        }
+        .hero-times small { display: block; font-size: 11.5px; opacity: 0.8; font-weight: 600; }
+        .hero-times b { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+        .hero-times .end { text-align: right; }
+        .hero-mid { text-align: center; font-size: 12.5px; font-weight: 700; opacity: 0.92; }
+        .hero-mid .track {
+            position: relative;
+            height: 2px;
+            margin: 6px 4px 0;
+            background: rgba(255,255,255,0.45);
+            border-radius: 2px;
+        }
+        .hero-mid .track::before, .hero-mid .track::after {
+            content: "";
+            position: absolute;
+            top: -3px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #fff;
+        }
+        .hero-mid .track::before { left: -4px; }
+        .hero-mid .track::after { right: -4px; }
+        .hero-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+        .hero-chips span {
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.18);
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        /* Statistik */
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat {
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: var(--surface-2);
+        }
+        .stat small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 650; margin-bottom: 3px; }
+        .stat strong { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+        .stat em { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+
+        .windbar {
+            display: flex;
+            height: 12px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: var(--surface-3);
+            gap: 2px;
+        }
+        .windbar i { display: block; height: 100%; }
+        .wind-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; font-weight: 650; }
+        .wind-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .wind-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+        .wind-legend em { font-style: normal; color: var(--muted); font-weight: 600; }
+
+        .tips { display: grid; gap: 8px; }
+        .tip {
+            display: flex;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            font-size: 13.5px;
+            line-height: 1.45;
+            color: var(--text-2);
+        }
+        .tip .ti { flex: 0 0 auto; font-size: 17px; line-height: 1.2; }
+        .tip.warn { background: var(--warn-soft); }
+        .tip.bad { background: var(--head-soft); }
+
+        /* Bedste starttid */
+        .best-starts { display: grid; gap: 8px; }
+        .best-starts:empty { display: none; }
+        .best-starts .bs-title { display: none; }
+        .best-start {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid transparent;
+        }
+        .best-start.current { border-color: var(--tail); background: var(--tail-soft); }
+        .best-start .bs-rank { font-size: 20px; }
+        .best-start .bs-body { flex: 1; min-width: 0; line-height: 1.3; }
+        .best-start .bs-body strong { font-size: 14.5px; }
+        .best-start .bs-body span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+        .best-start button {
+            flex: 0 0 auto;
+            min-height: 34px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 0;
+            background: var(--accent);
+            color: var(--accent-ink);
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        /* Højdeprofil */
         #elevationProfile .profile-head {
             display: flex;
             justify-content: space-between;
+            gap: 8px;
+            font-size: 12.5px;
             color: var(--muted);
-            font-size: 0.68rem;
-            margin-bottom: 3px;
+            font-weight: 600;
+            margin-bottom: 8px;
         }
         #elevationProfile svg {
             display: block;
             width: 100%;
-            height: 70px;
-            border-radius: 10px;
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(148, 163, 184, 0.16);
+            height: 92px;
             cursor: crosshair;
-        }
-
-        .best-starts { grid-column: 1 / -1; display: grid; gap: 6px; }
-        .best-starts .bs-title { font-size: 0.75rem; font-weight: 800; color: #cbd5e1; margin-top: 2px; }
-        .best-start {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 9px;
             border-radius: 12px;
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            font-size: 0.76rem;
+            background: var(--surface-2);
         }
-        .best-start.current { border-color: rgba(57, 255, 136, 0.45); }
-        .best-start .bs-rank { font-size: 1rem; }
-        .best-start .bs-body { flex: 1; min-width: 0; line-height: 1.3; }
-        .best-start .bs-body strong { font-size: 0.82rem; }
-        .best-start .bs-body span { color: var(--muted); display: block; }
-        .best-start button {
-            flex: 0 0 auto;
-            border: 1px solid rgba(0, 229, 255, 0.35);
-            background: rgba(0, 229, 255, 0.10);
-            color: #cffafe;
-            border-radius: 10px;
-            padding: 6px 10px;
-            font-weight: 800;
-            cursor: pointer;
-        }
+        #elevationProfile .ele-area { fill: var(--accent); opacity: 0.16; }
+        #elevationProfile .ele-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+        .profile-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 
-        .wind-legend {
-            grid-column: 1 / -1;
-            display: flex;
-            flex-wrap: wrap;
+        .hint { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 10px 2px 0; }
+
+        /* ================= Vejrpunkter ================= */
+        .points { display: grid; gap: 8px; }
+        .pt {
+            display: grid;
+            grid-template-columns: 58px 1fr auto;
             gap: 10px;
-            font-size: 0.72rem;
+            padding: 12px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            cursor: pointer;
+            transition: border-color .15s ease, transform .1s ease;
+        }
+        .pt:hover { border-color: var(--line-strong); }
+        .pt:active { transform: scale(0.99); }
+        .pt-time { text-align: center; padding-top: 1px; }
+        .pt-time b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+        .pt-time span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+        .pt-time .dot {
+            width: 22px;
+            height: 22px;
+            margin: 6px auto 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .dot.start { background: var(--tail); }
+        .dot.finish { background: #0f172a; }
+        @media (prefers-color-scheme: dark) { .dot.finish { background: #475569; } }
+        .dot.user { background: var(--accent); }
+        .pt-main { min-width: 0; }
+        .pt-name {
+            font-weight: 750;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .wx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; font-size: 13.5px; color: var(--text-2); }
+        .wx .temp { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+        .wx .temp .sym { font-size: 20px; margin-right: 4px; }
+        .wx .item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .wx .item small { color: var(--muted); font-size: 12px; }
+        .wind-arrow { display: inline-block; width: 18px; height: 18px; color: var(--text); }
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 750;
+            white-space: nowrap;
+        }
+        .chip.head { background: var(--head-soft); color: var(--head); }
+        .chip.tail { background: var(--tail-soft); color: var(--tail); }
+        .chip.cross { background: var(--cross-soft); color: var(--cross); }
+        .chip.calm { background: var(--surface-2); color: var(--muted); }
+        .pt-foot { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+        .pt-warn { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); font-size: 12.5px; line-height: 1.4; }
+        .skeleton {
+            height: 14px;
+            margin-top: 9px;
+            border-radius: 6px;
+            width: 80%;
+            background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+            background-size: 200% 100%;
+            animation: shimmer 1.2s ease-in-out infinite;
+        }
+        @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+        .pt-del {
+            align-self: start;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            border: 0;
+            background: transparent;
             color: var(--muted);
+            display: grid;
+            place-items: center;
         }
-        .wind-legend i {
-            display: inline-block;
-            width: 16px;
-            height: 4px;
-            border-radius: 2px;
-            margin-right: 4px;
-            vertical-align: middle;
-        }
+        .pt-del:hover { background: var(--head-soft); color: var(--head); }
+        .pt-del svg { width: 16px; height: 16px; }
 
-        @media (max-width: 720px) {
-            body { touch-action: manipulation; }
+        /* ================= flatpickr ================= */
+        .flatpickr-calendar {
+            background: var(--surface) !important;
+            border: 1px solid var(--line) !important;
+            box-shadow: var(--shadow-lg) !important;
+            border-radius: 16px !important;
+        }
+        .flatpickr-calendar.arrowTop::before, .flatpickr-calendar.arrowTop::after { display: none; }
+        .flatpickr-months .flatpickr-month,
+        .flatpickr-current-month .flatpickr-monthDropdown-months,
+        .flatpickr-current-month input.cur-year,
+        .flatpickr-weekday,
+        .flatpickr-day,
+        .flatpickr-time input,
+        .flatpickr-time .flatpickr-time-separator,
+        .flatpickr-months .flatpickr-prev-month,
+        .flatpickr-months .flatpickr-next-month {
+            color: var(--text) !important;
+            fill: var(--text) !important;
+            background: transparent !important;
+        }
+        .flatpickr-monthDropdown-months option { background: var(--surface); }
+        .flatpickr-day:hover { background: var(--surface-2) !important; border-color: transparent !important; }
+        .flatpickr-day.today { border-color: var(--accent) !important; }
+        .flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+        .flatpickr-day.flatpickr-disabled, .flatpickr-day.prevMonthDay, .flatpickr-day.nextMonthDay { color: var(--muted) !important; opacity: 0.5; }
+        .flatpickr-time { border-top-color: var(--line) !important; }
+        .flatpickr-time input:hover, .flatpickr-time input:focus { background: var(--surface-2) !important; }
+
+        /* ================= Mobil: bottom sheet ================= */
+        @media (max-width: 760px) {
+            html, body { font-size: 15px; }
 
             #panel {
                 top: auto;
-                right: 8px;
-                left: 8px;
-                bottom: 8px;
+                left: 0;
+                right: 0;
+                bottom: 0;
                 width: auto;
-                max-height: 58vh;
-                border-radius: 24px 24px 20px 20px;
-                padding: 12px;
-                transition: max-height .22s ease, transform .22s ease;
+                height: 55vh;
+                border-radius: 24px 24px 0 0;
+                border-bottom: 0;
+                transition: height .28s cubic-bezier(.2, .8, .2, 1);
+                will-change: height;
+            }
+            #panel.dragging { transition: none; }
+
+            .sheet-grab { padding: 8px 16px 12px; cursor: grab; }
+            .grabber {
+                display: block;
+                width: 40px;
+                height: 5px;
+                margin: 0 auto 10px;
+                border-radius: 999px;
+                background: var(--line-strong);
             }
 
-            #panelHandle { display: block; }
+            .logo { width: 36px; height: 36px; font-size: 18px; border-radius: 11px; }
+            .brand-text h1 { font-size: 17px; }
 
-            #panel.collapsed {
-                max-height: 116px;
-                overflow: hidden;
-            }
+            .leaflet-control-zoom { display: none; }
+            .map-fab { top: calc(12px + var(--safe-top)); right: 12px; }
+            #toast { top: calc(12px + var(--safe-top)); }
 
-            #panel.collapsed .section,
-            #panel.collapsed .subtitle,
-            #panel.collapsed .badge {
-                display: none;
-            }
+            .setup { grid-template-columns: 1fr 0.8fr; }
+            .setup .field.speed { grid-column: 1 / -1; }
+            .stepper button { width: 34px; height: 30px; }
+            .field input { font-size: 16px; }
 
-            #panel.collapsed .app-title { margin-bottom: 0; }
-            #panel h1::after {
-                content: " · tryk øverst for at minimere";
-                color: var(--muted);
-                font-size: .78rem;
-                font-weight: 600;
-            }
+            .hero-times b { font-size: 25px; }
+            .pt { grid-template-columns: 52px 1fr auto; padding: 11px; }
+        }
 
-            #panel.collapsed h1::after {
-                content: " · tryk for at åbne";
-            }
-
-            .input-grid, .btn-row {
-                grid-template-columns: 1fr;
-            }
-
-            .btn-row.keep-cols { grid-template-columns: 1fr 1fr; }
-
-            .weather { grid-template-columns: 1fr; }
-            .poi-card { padding: 9px; }
-            .weather-line { min-height: 34px; font-size: .82rem; }
-            input, .btn { min-height: 48px; font-size: 16px; }
-            .welcome-card { padding: 18px; }
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
 <body>
-    <div id="welcome-popup">
-        <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-            <button class="welcome-close" id="closeWelcomeX" type="button" aria-label="Luk vejledning">×</button>
-            <h2 id="welcomeTitle">Rutevejr til din cykeltur 🚴‍♂️🌦️</h2>
-            <p>Upload en GPX-fil (eller træk den ind på kortet), vælg starttid og fart — så vises vejret automatisk langs ruten på de tidspunkter du forventes at passere.</p>
-            <p>Du kan se om du får <strong>modvind, medvind eller sidevind</strong> ved hvert punkt, få en samlet vejroversigt med påklædningsforslag, og din seneste rute huskes til næste gang.</p>
-            <button class="btn" id="closeWelcome" type="button">Forstået</button>
-        </div>
-    </div>
+    <div id="map" aria-label="Kort over ruten"></div>
 
+    <button class="map-fab" id="fitBtn" type="button" title="Vis hele ruten" aria-label="Vis hele ruten" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+
+    <div id="toast" role="status" aria-live="polite"></div>
     <div id="drop-overlay" aria-hidden="true"><div>📁 Slip GPX-filen her</div></div>
 
-    <div id="map"></div>
-
-    <aside id="panel" aria-label="Rutevejr panel">
-        <button id="panelHandle" type="button" aria-label="Fold panel sammen eller ud"></button>
-        <div class="app-title">
-            <div>
-                <h1>Rutevejr</h1>
-                <p class="subtitle">Vejr langs GPX-ruten på dine passagetider</p>
+    <aside id="panel" aria-label="CykelVejr">
+        <header class="sheet-grab" id="sheetGrab">
+            <div class="grabber" aria-hidden="true"></div>
+            <div class="brand-row">
+                <div class="logo" aria-hidden="true">🚴</div>
+                <div class="brand-text">
+                    <h1>CykelVejr</h1>
+                    <p id="routeSubtitle">Vejret langs din rute – når du er der</p>
+                </div>
+                <button class="icon-btn" id="refreshBtn" type="button" title="Opdater vejr" aria-label="Opdater vejr" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+                </button>
+                <label class="icon-btn primary" for="gpx" title="Upload GPX-rute" aria-label="Upload GPX-rute">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+                </label>
+                <input type="file" id="gpx" hidden accept=".gpx,application/gpx+xml,text/xml" />
             </div>
-            <span class="badge">Cykel</span>
+            <div class="glance" id="glance"></div>
+        </header>
+
+        <div class="sheet-body" id="sheetBody">
+            <section id="emptyState" class="empty" style="margin-bottom: 14px;">
+                <div class="big">🗺️</div>
+                <h2>Hvordan bliver vejret på turen?</h2>
+                <p>Upload din rute som GPX-fil – eller træk den ind på kortet. Vi finder vejret præcis der, hvor du er, når du er der.</p>
+                <label class="btn" for="gpx">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+                    Vælg GPX-fil
+                </label>
+                <ul class="features">
+                    <li><span>🌬️</span><span><b>Mod- og medvind</b> beregnet ud fra ruteretningen, vist i farver på kortet.</span></li>
+                    <li><span>⏱️</span><span><b>Bedste starttid</b> de næste 48 timer – mindst regn og modvind.</span></li>
+                    <li><span>👕</span><span><b>Påklædning og lys</b> – forslag ud fra temperatur, regn og solnedgang.</span></li>
+                </ul>
+            </section>
+
+            <section class="setup" aria-label="Turindstillinger">
+                <div class="field">
+                    <label for="startDate">Dato</label>
+                    <input type="text" id="startDate" readonly placeholder="dd-mm-åååå" />
+                </div>
+                <div class="field">
+                    <label for="startTime">Start</label>
+                    <input type="text" id="startTime" readonly placeholder="tt:mm" />
+                </div>
+                <div class="field speed">
+                    <label for="speedInput">Fart <span class="unit">km/t</span></label>
+                    <div class="stepper">
+                        <button type="button" id="speedDown" aria-label="Sænk fart">−</button>
+                        <input type="number" id="speedInput" inputmode="decimal" value="30" min="5" max="80" step="0.5" />
+                        <button type="button" id="speedUp" aria-label="Øg fart">+</button>
+                    </div>
+                </div>
+            </section>
+
+            <div id="routeContent" hidden>
+                <nav class="tabs" role="tablist" aria-label="Visning">
+                    <div class="tabs-inner">
+                        <button class="tab" id="tabOverviewBtn" role="tab" type="button" aria-selected="true" aria-controls="tabOverview">Oversigt</button>
+                        <button class="tab" id="tabPointsBtn" role="tab" type="button" aria-selected="false" aria-controls="tabPoints">Vejrpunkter <span class="count" id="pointCount">0</span></button>
+                    </div>
+                </nav>
+
+                <section id="tabOverview" role="tabpanel" aria-labelledby="tabOverviewBtn">
+                    <div class="hero" id="hero"></div>
+
+                    <div class="card" id="windCard" hidden>
+                        <div class="card-title"><span>Vind på ruten</span></div>
+                        <div id="windShare"></div>
+                    </div>
+
+                    <div class="card" id="weatherCard" hidden>
+                        <div class="card-title"><span>Vejret undervejs</span></div>
+                        <div id="summary"></div>
+                    </div>
+
+                    <div class="card" id="bestCard" hidden>
+                        <div class="card-title"><span>Bedste starttid · 48 timer</span></div>
+                        <div class="best-starts" id="bestStarts"></div>
+                    </div>
+
+                    <div class="card" id="profileCard" hidden>
+                        <div class="card-title"><span>Højdeprofil</span></div>
+                        <div id="elevationProfile" title="Tryk på profilen for at tilføje et vejrpunkt"></div>
+                        <p class="profile-hint">Tryk på profilen for at tilføje et vejrpunkt.</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="btn-row">
+                            <button class="btn ghost" id="autoPointsBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                Auto-punkter
+                            </button>
+                            <button class="btn ghost danger" id="clearRouteBtn" type="button">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                Ryd rute
+                            </button>
+                        </div>
+                        <p class="hint">Tryk på ruten på kortet for at tilføje dine egne vejrpunkter.</p>
+                    </div>
+                </section>
+
+                <section id="tabPoints" role="tabpanel" aria-labelledby="tabPointsBtn" hidden>
+                    <div class="points" id="list"></div>
+                    <p class="hint">Tryk på et punkt for at se det på kortet. Tryk på ruten for at tilføje flere.</p>
+                </section>
+            </div>
         </div>
-
-        <div class="btn-row top-actions">
-            <label class="btn" for="gpx">📁 Upload GPX<input type="file" id="gpx" hidden accept=".gpx,application/gpx+xml,text/xml" /></label>
-            <button class="btn secondary" id="refreshBtn" type="button">🔄 Opdater vejr</button>
-        </div>
-
-        <section class="section">
-            <div class="section-title">Turdata</div>
-            <div class="input-grid">
-                <div class="input-group">
-                    <label for="startDate">Startdato</label>
-                    <input type="text" id="startDate" inputmode="numeric" placeholder="dd-mm-åååå" />
-                </div>
-                <div class="input-group">
-                    <label for="startTime">Starttid</label>
-                    <input type="text" id="startTime" inputmode="numeric" placeholder="tt:mm" />
-                </div>
-                <div class="input-group full">
-                    <label for="speedInput">Forventet gennemsnitsfart, km/t</label>
-                    <input type="number" id="speedInput" value="30" min="5" max="80" step="0.1" />
-                </div>
-                <div class="input-group">
-                    <label for="endDate">Forventet slutdato</label>
-                    <input type="text" id="endDate" readonly />
-                </div>
-                <div class="input-group">
-                    <label for="endTime">Forventet sluttid</label>
-                    <input type="text" id="endTime" readonly />
-                </div>
-            </div>
-            <div id="status">Upload en GPX-rute for at starte.</div>
-        </section>
-
-        <section class="section" id="statsSection" style="display:none;">
-            <div class="section-title">
-                <span>Rute</span>
-                <span class="route-name" id="routeName"></span>
-            </div>
-            <div id="route-info"></div>
-            <div id="elevationProfile" title="Klik på profilen for at tilføje et vejrpunkt"></div>
-            <div class="btn-row keep-cols">
-                <button class="btn secondary small" id="autoPointsBtn" type="button">➕ Auto-punkter</button>
-                <button class="btn secondary small" id="clearRouteBtn" type="button">🗑️ Ryd rute</button>
-            </div>
-            <div id="hint">Klik på ruten/kortet for at tilføje egne vejrpunkter. Punktet snappes automatisk til nærmeste sted på ruten.</div>
-        </section>
-
-        <section class="section" id="summarySection" style="display:none;">
-            <div class="section-title">Vejroversigt</div>
-            <div id="summary"></div>
-        </section>
-
-        <section class="section">
-            <div class="section-title">
-                <span>Vejrpunkter</span>
-                <span id="pointCount" style="color: var(--muted); font-size: .75rem;">0 punkter</span>
-            </div>
-            <div id="list"></div>
-        </section>
     </aside>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -787,20 +946,32 @@
     <script>
         const MET_USER_AGENT = "GPXRouteWeather/1.0 thomasmn1978";
         const STORAGE_KEY = "cykelvejr:v1";
-        const WELCOME_KEY = "cykelvejr:welcomeSeen";
         const WEATHER_CONCURRENCY = 4;
+        const WIND_COLORS = { head: "#e5484d", tail: "#18a957", cross: "#e59a0b", calm: "#94a3b8" };
+        const MOBILE_QUERY = window.matchMedia("(max-width: 760px)");
+        const DARK_QUERY = window.matchMedia("(prefers-color-scheme: dark)");
 
-        const map = L.map("map", { zoomControl: true }).setView([56.2, 10.7], 7);
+        const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([56.2, 10.7], 7);
+        L.control.zoom({ position: "topright" }).addTo(map);
 
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap"
-        }).addTo(map);
+        // Lyst eller mørkt kort, der følger telefonens/computerens tema.
+        let baseLayer = null;
+        function applyBaseLayer() {
+            if (baseLayer) map.removeLayer(baseLayer);
+            const style = DARK_QUERY.matches ? "dark_all" : "rastertiles/voyager";
+            baseLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
+                maxZoom: 20,
+                subdomains: "abcd",
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            }).addTo(map);
+            baseLayer.bringToBack();
+        }
+        applyBaseLayer();
+        DARK_QUERY.addEventListener?.("change", applyBaseLayer);
 
         const routeLayer = L.layerGroup().addTo(map);
         const windLayer = L.layerGroup().addTo(map);
         const pointLayer = L.layerGroup().addTo(map);
-        const WIND_COLORS = { head: "#ff4d4d", tail: "#39ff88", cross: "#facc15", calm: "#94a3b8" };
 
         let routeLine = null;
         let pointCollection = [];
@@ -817,32 +988,59 @@
         let weatherCache = new Map();
         let weatherRunId = 0;
 
+        const $ = (id) => document.getElementById(id);
         const els = {
-            startDate: document.getElementById("startDate"),
-            startTime: document.getElementById("startTime"),
-            speed: document.getElementById("speedInput"),
-            endDate: document.getElementById("endDate"),
-            endTime: document.getElementById("endTime"),
-            gpx: document.getElementById("gpx"),
-            list: document.getElementById("list"),
-            status: document.getElementById("status"),
-            routeInfo: document.getElementById("route-info"),
-            routeName: document.getElementById("routeName"),
-            statsSection: document.getElementById("statsSection"),
-            summarySection: document.getElementById("summarySection"),
-            summary: document.getElementById("summary"),
-            elevationProfile: document.getElementById("elevationProfile"),
-            pointCount: document.getElementById("pointCount"),
-            refreshBtn: document.getElementById("refreshBtn"),
-            autoPointsBtn: document.getElementById("autoPointsBtn"),
-            clearRouteBtn: document.getElementById("clearRouteBtn"),
-            panel: document.getElementById("panel"),
-            panelHandle: document.getElementById("panelHandle"),
-            welcome: document.getElementById("welcome-popup"),
-            closeWelcome: document.getElementById("closeWelcome"),
-            closeWelcomeX: document.getElementById("closeWelcomeX"),
-            dropOverlay: document.getElementById("drop-overlay")
+            startDate: $("startDate"),
+            startTime: $("startTime"),
+            speed: $("speedInput"),
+            speedDown: $("speedDown"),
+            speedUp: $("speedUp"),
+            gpx: $("gpx"),
+            list: $("list"),
+            toast: $("toast"),
+            hero: $("hero"),
+            glance: $("glance"),
+            routeSubtitle: $("routeSubtitle"),
+            emptyState: $("emptyState"),
+            routeContent: $("routeContent"),
+            windCard: $("windCard"),
+            windShare: $("windShare"),
+            weatherCard: $("weatherCard"),
+            summary: $("summary"),
+            bestCard: $("bestCard"),
+            bestStarts: $("bestStarts"),
+            profileCard: $("profileCard"),
+            elevationProfile: $("elevationProfile"),
+            pointCount: $("pointCount"),
+            refreshBtn: $("refreshBtn"),
+            autoPointsBtn: $("autoPointsBtn"),
+            clearRouteBtn: $("clearRouteBtn"),
+            fitBtn: $("fitBtn"),
+            panel: $("panel"),
+            sheetGrab: $("sheetGrab"),
+            sheetBody: $("sheetBody"),
+            tabOverviewBtn: $("tabOverviewBtn"),
+            tabPointsBtn: $("tabPointsBtn"),
+            tabOverview: $("tabOverview"),
+            tabPoints: $("tabPoints"),
+            dropOverlay: $("drop-overlay")
         };
+
+        const ICONS = {
+            trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+            arrow: (deg) => `<svg class="wind-arrow" viewBox="0 0 24 24" style="transform: rotate(${deg}deg)" aria-hidden="true"><path d="M12 3v15m0 0-5-5m5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        };
+
+        // ---------- Statusbesked (toast) ----------
+
+        let toastTimer = null;
+        function setStatus(text, duration = 3800) {
+            if (!text) return;
+            els.toast.textContent = text;
+            els.toast.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => els.toast.classList.remove("show"), duration);
+        }
 
         // ---------- Hjælpere ----------
 
@@ -896,10 +1094,6 @@
             return h > 0 ? `${h} t ${pad(m)} min` : `${m} min`;
         }
 
-        function setStatus(text) {
-            els.status.textContent = text;
-        }
-
         function getNumberOrNull(value) {
             if (value === null || value === undefined || value === "") return null;
             const num = Number(value);
@@ -929,49 +1123,6 @@
             } catch (e) {
                 return null;
             }
-        }
-
-        // ---------- Velkomst ----------
-
-        function closeWelcome(event) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            if (!els.welcome) return;
-            els.welcome.classList.add("hidden");
-            els.welcome.setAttribute("aria-hidden", "true");
-            els.welcome.style.display = "none";
-            try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) { /* ignorer */ }
-        }
-
-        window.closeWelcome = closeWelcome;
-
-        function showWelcomeIfNeeded(hasSavedRoute) {
-            if (!els.welcome) return;
-            let seen = false;
-            try { seen = localStorage.getItem(WELCOME_KEY) === "1"; } catch (e) { /* ignorer */ }
-            if (seen || hasSavedRoute) {
-                els.welcome.classList.add("hidden");
-                els.welcome.style.display = "none";
-                return;
-            }
-            els.welcome.classList.remove("hidden");
-            els.welcome.removeAttribute("aria-hidden");
-            els.welcome.style.display = "grid";
-        }
-
-        // Sørger for, at der aldrig vises mere end én intro-popup, selv hvis siden hostes
-        // sammen med ældre indlejret kode eller browseren genindlæser dele af DOM'en.
-        function ensureSingleWelcomePopup() {
-            const popups = Array.from(document.querySelectorAll('[id="welcome-popup"]'));
-            popups.slice(1).forEach(p => p.remove());
-        }
-
-        function setMobilePanel(open) {
-            if (!window.matchMedia("(max-width: 720px)").matches) return;
-            els.panel.classList.toggle("collapsed", !open);
-            setTimeout(fitRouteInVisibleArea, 230);
         }
 
         function initPickers() {
@@ -1147,20 +1298,6 @@
             const result = nominatimChain.then(run, run);
             nominatimChain = result.catch(() => null);
             return result;
-        }
-
-        // ---------- Punkter ----------
-
-        function markerIcon(type, number = null) {
-            const color = type === "start" ? "#22c55e" : type === "finish" ? "#f59e0b" : "#38bdf8";
-            const label = type === "start" ? "S" : type === "finish" ? "M" : String(number || "•");
-            const extraClass = type === "user" ? " user-point-marker" : "";
-            return L.divIcon({
-                className: `custom-marker${extraClass}`,
-                html: `<div style="display:grid;place-items:center;width:28px;height:28px;border-radius:999px;background:${color};color:#06101f;font-weight:900;border:3px solid white;box-shadow:0 8px 20px rgba(0,0,0,.35);">${label}</div>`,
-                iconSize: [28, 28],
-                iconAnchor: [14, 14]
-            });
         }
 
         function routeOrderedPoints() {
@@ -1422,30 +1559,6 @@
             };
         }
 
-        function weatherHtml(w) {
-            const prob = w.rainProb === null ? "" : ` · ${Math.round(w.rainProb)}%`;
-            const period = w.rainPeriod === "1 t" ? "" : ` <span class="muted">(6 t)</span>`;
-            const gustText = w.gust === null ? "–" : fmtNum(w.gust);
-            // Pilen (➤) peger som udgangspunkt mod øst; drej så den viser hvor vinden blæser hen.
-            const arrow = w.windFrom === null
-                ? ""
-                : `<span class="wind-arrow" style="transform: rotate(${w.windFrom + 90}deg);">➤</span> <span class="muted">fra ${compassLabel(w.windFrom)}</span>`;
-            const effect = w.effect
-                ? `<div class="weather-line full wind-effect ${w.effect.kind}">${w.effect.icon} ${escapeHtml(w.effect.label)}${w.effect.detail ? ` <small>· ${w.effect.detail}</small>` : ""}</div>`
-                : "";
-            return `
-                <div class="weather-line">${w.symbol} ${fmtNum(w.temp)} °C</div>
-                <div class="weather-line">💧 ${fmtNum(w.rain)} mm${prob}${period}</div>
-                <div class="weather-line full">💨 ${fmtNum(w.wind)} m/s (stød ${gustText}) ${arrow}</div>
-                ${effect}
-                <div class="data-time">Passage kl. ${formatTime24(w.passage)} · prognose for kl. ${formatTime24(w.forecastTime)}</div>
-            `;
-        }
-
-        function unavailableHtml(reason) {
-            return `<div class="coverage-warning">⚠️ ${escapeHtml(reason || "Ingen vejrudsigt for dette tidspunkt.")}<br><span class="data-time">Vælg en tidligere dato/starttid, så passagetiden ligger inden for prognosen.</span></div>`;
-        }
-
         function clothingTip(minTemp, maxRain, maxProb, maxWind) {
             const parts = [];
             // Vindafkøling ved cykelfart gør det koldere end termometeret viser.
@@ -1458,65 +1571,6 @@
             else if (maxRain > 0 || (maxProb !== null && maxProb >= 25)) parts.push("en let vindjakke i lommen");
             if (maxWind >= 10) parts.push("pas på i sidevinden – overvej lavere fælge");
             return `👕 Påklædning: ${parts.join(", ")}.`;
-        }
-
-        function renderSummary() {
-            const points = routeOrderedPoints().filter(p => p.weather);
-            if (!points.length) {
-                els.summarySection.style.display = "none";
-                els.summary.innerHTML = "";
-                return;
-            }
-            const ws = points.map(p => p.weather);
-            const temps = ws.map(w => w.temp).filter(t => t !== null);
-            const minTemp = temps.length ? Math.min(...temps) : null;
-            const maxTemp = temps.length ? Math.max(...temps) : null;
-            const maxRain = Math.max(...ws.map(w => w.rain || 0));
-            const probs = ws.map(w => w.rainProb).filter(v => v !== null);
-            const maxProb = probs.length ? Math.max(...probs) : null;
-            const gusts = ws.map(w => w.gust ?? w.wind).filter(v => v !== null);
-            const maxGust = gusts.length ? Math.max(...gusts) : null;
-            const maxWind = Math.max(0, ...ws.map(w => w.wind ?? 0));
-            const counts = { head: 0, tail: 0, cross: 0, calm: 0 };
-            ws.forEach(w => { if (w.effect) counts[w.effect.kind]++; });
-            const windParts = [];
-            if (counts.head) windParts.push(`${counts.head}× mod`);
-            if (counts.tail) windParts.push(`${counts.tail}× med`);
-            if (counts.cross) windParts.push(`${counts.cross}× side`);
-            if (counts.calm) windParts.push(`${counts.calm}× stille`);
-            const worst = points
-                .filter(p => p.weather.effect?.kind === "head")
-                .sort((a, b) => b.weather.effect.along - a.weather.effect.along)[0];
-
-            const tempText = minTemp === null ? "–"
-                : minTemp === maxTemp ? `${fmtNum(minTemp)} °C` : `${fmtNum(minTemp)} til ${fmtNum(maxTemp)} °C`;
-            const rainText = `${fmtNum(maxRain)} mm${maxProb === null ? "" : ` · ${Math.round(maxProb)}%`}`;
-
-            let html = `
-                <div class="stat"><small>Temperatur</small><strong>${tempText}</strong></div>
-                <div class="stat"><small>Mest nedbør (pr. time)</small><strong>${rainText}</strong></div>
-                <div class="stat"><small>Kraftigste vindstød</small><strong>${maxGust === null ? "–" : `${fmtNum(maxGust)} m/s`}</strong></div>
-                <div class="stat"><small>${windShare ? "Vind på ruten (andel af km)" : "Vind ved punkterne"}</small><strong>${windShare ? windShareText(windShare) : (windParts.join(" · ") || "–")}</strong></div>
-            `;
-            if (windShare) {
-                html += `<div class="wind-legend">
-                    <span><i style="background:${WIND_COLORS.head}"></i>Modvind</span>
-                    <span><i style="background:${WIND_COLORS.tail}"></i>Medvind</span>
-                    <span><i style="background:${WIND_COLORS.cross}"></i>Sidevind</span>
-                    <span><i style="background:${WIND_COLORS.calm}"></i>Stille</span>
-                </div>`;
-            }
-            if (worst) {
-                html += `<div class="tip">🔴 Hårdeste modvind ved <strong>${escapeHtml(pointTitle(worst))}</strong> (${fmtNum(worst.dist)} km): ${worst.weather.effect.detail}.</div>`;
-            }
-            if (minTemp !== null) {
-                html += `<div class="tip">${clothingTip(minTemp, maxRain, maxProb, maxWind)}</div>`;
-            }
-            const light = daylightTip();
-            if (light) html += `<div class="tip">${light}</div>`;
-            html += `<div class="best-starts" id="bestStarts"></div>`;
-            els.summary.innerHTML = html;
-            els.summarySection.style.display = "block";
         }
 
         function pointPassageTime(p) {
@@ -1651,58 +1705,6 @@
                 .join(" · ");
         }
 
-        // ---------- Højdeprofil ----------
-
-        function renderElevationProfile() {
-            const box = els.elevationProfile;
-            if (!elevation || !totalDist || !routeEles.length) {
-                box.style.display = "none";
-                box.innerHTML = "";
-                return;
-            }
-            const W = 300;
-            const H = 70;
-            const step = Math.max(1, Math.ceil(routeEles.length / 300));
-            const range = Math.max(elevation.max - elevation.min, 10);
-            const x = (km) => (km / totalDist * W).toFixed(2);
-            const y = (ele) => (H - 4 - (ele - elevation.min) / range * (H - 12)).toFixed(2);
-            const parts = [];
-            for (let i = 0; i < routeEles.length; i += step) {
-                if (routeEles[i] === null) continue;
-                parts.push(`${x(cumulativeKm[i])},${y(routeEles[i])}`);
-            }
-            const lastIdx = routeEles.length - 1;
-            if (routeEles[lastIdx] !== null) parts.push(`${x(cumulativeKm[lastIdx])},${y(routeEles[lastIdx])}`);
-            if (parts.length < 2) {
-                box.style.display = "none";
-                return;
-            }
-            const line = `M${parts.join(" L")}`;
-            const area = `M0,${H} L${parts.join(" L")} L${W},${H} Z`;
-            const markers = routeOrderedPoints().map(p => {
-                const color = p.type === "start" ? "#22c55e" : p.type === "finish" ? "#f59e0b" : "#38bdf8";
-                return `<line x1="${x(p.dist)}" x2="${x(p.dist)}" y1="0" y2="${H}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" />`;
-            }).join("");
-            box.innerHTML = `
-                <div class="profile-head">
-                    <span>Højdeprofil</span>
-                    <span>${Math.round(elevation.min)}–${Math.round(elevation.max)} m · ↗ ${Math.round(elevation.gain)} m · ↘ ${Math.round(elevation.loss)} m</span>
-                </div>
-                <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Højdeprofil for ruten">
-                    <defs>
-                        <linearGradient id="eleFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.45" />
-                            <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.03" />
-                        </linearGradient>
-                    </defs>
-                    <path d="${area}" fill="url(#eleFill)" />
-                    <path d="${line}" fill="none" stroke="#00e5ff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-                    ${markers}
-                </svg>
-            `;
-            box.style.display = "block";
-        }
-
         // ---------- Bedste starttid ----------
 
         const DAY_NAMES = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
@@ -1826,106 +1828,411 @@
             setStatus(`Starttid sat til ${dayLabel(date).toLowerCase()} kl. ${formatTime24(date)}.`);
         }
 
-        els.summary.addEventListener("click", (event) => {
+        els.bestStarts.addEventListener("click", (event) => {
             const btn = event.target.closest("button[data-start]");
             if (!btn) return;
             const date = new Date(btn.dataset.start);
             if (!Number.isNaN(date.getTime())) applyStart(date);
         });
 
+        // ---------- Markører ----------
+
+        function markerIcon(type, number = null) {
+            const label = type === "start" ? "S" : type === "finish" ? "M" : String(number || "•");
+            return L.divIcon({
+                className: "",
+                html: `<div class="pin ${type}">${label}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+                popupAnchor: [0, -14]
+            });
+        }
+
+        // ---------- Vejrvisning pr. punkt ----------
+
+        function weatherHtml(w) {
+            const prob = w.rainProb === null ? "" : ` <small>${Math.round(w.rainProb)}%</small>`;
+            const period = w.rainPeriod === "1 t" ? "" : ` <small>(6 t)</small>`;
+            const gust = w.gust === null ? "" : ` <small>(${fmtNum(w.gust, 0)})</small>`;
+            // Pilen peger nedad (syd) uden rotation; drej så den viser hvor vinden blæser hen.
+            const arrow = w.windFrom === null ? "" : ICONS.arrow(w.windFrom);
+            const dir = w.windFrom === null ? "" : ` <small>${compassLabel(w.windFrom)}</small>`;
+            const effect = w.effect
+                ? `<span class="chip ${w.effect.kind}" title="${escapeHtml(w.effect.detail || "")}">${escapeHtml(w.effect.label)}${w.effect.kind !== "calm" ? ` · ${fmtNum(w.effect.kind === "cross" ? Math.sqrt(Math.max(0, (w.wind ?? 0) ** 2 - w.effect.along ** 2)) : Math.abs(w.effect.along), 0)} m/s` : ""}</span>`
+                : "";
+            return `
+                <div class="wx">
+                    <span class="temp"><span class="sym">${w.symbol}</span>${fmtNum(w.temp, 0)}°</span>
+                    <span class="item">💧 ${fmtNum(w.rain)} mm${prob}${period}</span>
+                    <span class="item">${arrow} ${fmtNum(w.wind, 0)}${gust} m/s${dir}</span>
+                    ${effect}
+                </div>
+                <div class="pt-foot">Prognose for kl. ${formatTime24(w.forecastTime)}</div>
+            `;
+        }
+
+        function unavailableHtml(reason) {
+            return `<div class="pt-warn">⚠️ ${escapeHtml(reason || "Ingen vejrudsigt for dette tidspunkt.")} Vælg en tidligere starttid.</div>`;
+        }
+
+        // ---------- Oversigt ----------
+
+        function splitIcon(text) {
+            const idx = text.indexOf(" ");
+            return idx > 0 ? { icon: text.slice(0, idx), text: text.slice(idx + 1) } : { icon: "ℹ️", text };
+        }
+
+        function tipHtml(icon, html, cls = "") {
+            return `<div class="tip ${cls}"><span class="ti">${icon}</span><span>${html}</span></div>`;
+        }
+
+        function renderWindShare() {
+            if (!windShare) {
+                els.windCard.hidden = true;
+                return;
+            }
+            const total = windShare.head + windShare.tail + windShare.cross + windShare.calm;
+            if (!total) {
+                els.windCard.hidden = true;
+                return;
+            }
+            const order = [["head", "Modvind"], ["cross", "Sidevind"], ["tail", "Medvind"], ["calm", "Stille"]];
+            const bar = order
+                .filter(([k]) => windShare[k] > 0)
+                .map(([k]) => `<i style="width:${(windShare[k] / total * 100).toFixed(1)}%;background:${WIND_COLORS[k]}"></i>`)
+                .join("");
+            const legend = order
+                .filter(([k]) => windShare[k] / total >= 0.005)
+                .map(([k, label]) => `<span><i style="background:${WIND_COLORS[k]}"></i>${label} <em>${Math.round(windShare[k] / total * 100)}% · ${fmtNum(windShare[k], 0)} km</em></span>`)
+                .join("");
+            els.windShare.innerHTML = `<div class="windbar">${bar}</div><div class="wind-legend">${legend}</div>`;
+            els.windCard.hidden = false;
+        }
+
+        function renderSummary() {
+            const points = routeOrderedPoints().filter(p => p.weather);
+            renderWindShare();
+            renderGlance(points);
+            if (!points.length) {
+                els.weatherCard.hidden = true;
+                els.summary.innerHTML = "";
+                return;
+            }
+            const ws = points.map(p => p.weather);
+            const temps = ws.map(w => w.temp).filter(t => t !== null);
+            const minTemp = temps.length ? Math.min(...temps) : null;
+            const maxTemp = temps.length ? Math.max(...temps) : null;
+            const maxRain = Math.max(...ws.map(w => w.rain || 0));
+            const probs = ws.map(w => w.rainProb).filter(v => v !== null);
+            const maxProb = probs.length ? Math.max(...probs) : null;
+            const gusts = ws.map(w => w.gust ?? w.wind).filter(v => v !== null);
+            const maxGust = gusts.length ? Math.max(...gusts) : null;
+            const winds = ws.map(w => w.wind).filter(v => v !== null);
+            const maxWind = winds.length ? Math.max(...winds) : 0;
+            const worst = points
+                .filter(p => p.weather.effect?.kind === "head")
+                .sort((a, b) => b.weather.effect.along - a.weather.effect.along)[0];
+
+            const tempText = minTemp === null ? "–"
+                : Math.round(minTemp) === Math.round(maxTemp) ? `${fmtNum(minTemp, 0)}°` : `${fmtNum(minTemp, 0)}–${fmtNum(maxTemp, 0)}°`;
+
+            let html = `
+                <div class="stats">
+                    <div class="stat"><small>Temperatur</small><strong>${tempText}</strong></div>
+                    <div class="stat"><small>Mest regn pr. time</small><strong>${fmtNum(maxRain)} mm</strong>${maxProb === null ? "" : `<em>${Math.round(maxProb)}%</em>`}</div>
+                    <div class="stat"><small>Middelvind</small><strong>${fmtNum(maxWind, 0)} m/s</strong><em>maks</em></div>
+                    <div class="stat"><small>Vindstød</small><strong>${maxGust === null ? "–" : `${fmtNum(maxGust, 0)} m/s`}</strong></div>
+                </div>
+                <div class="tips" style="margin-top: 10px;">
+            `;
+            if (worst) {
+                html += tipHtml("🌬️", `Hårdest modvind ved <b>${escapeHtml(pointTitle(worst))}</b> (km ${fmtNum(worst.dist, 0)}): ${escapeHtml(worst.weather.effect.detail)}.`, "bad");
+            }
+            if (minTemp !== null) {
+                const c = splitIcon(clothingTip(minTemp, maxRain, maxProb, maxWind));
+                html += tipHtml(c.icon, escapeHtml(c.text));
+            }
+            const light = daylightTip();
+            if (light) {
+                const l = splitIcon(light);
+                html += tipHtml(l.icon, escapeHtml(l.text), l.icon === "🔦" ? "warn" : "");
+            }
+            html += `</div>`;
+            els.summary.innerHTML = html;
+            els.weatherCard.hidden = false;
+        }
+
+        // Kort sammenfatning i toppen – den eneste info der ses, når arket på mobil er foldet sammen.
+        function renderGlance(points) {
+            if (!totalDist) {
+                els.glance.innerHTML = "";
+                return;
+            }
+            const chips = [];
+            chips.push(`<span>📏 ${fmtNum(totalDist, 0)} km</span>`);
+            const ws = points.map(p => p.weather);
+            const temps = ws.map(w => w.temp).filter(t => t !== null);
+            if (temps.length) {
+                const lo = Math.round(Math.min(...temps));
+                const hi = Math.round(Math.max(...temps));
+                chips.push(`<span>${ws[0].symbol} ${lo === hi ? `${lo}°` : `${lo}–${hi}°`}</span>`);
+                const rain = Math.max(...ws.map(w => w.rain || 0));
+                chips.push(`<span>💧 ${rain < 0.1 ? "Tørt" : `${fmtNum(rain)} mm`}</span>`);
+            }
+            if (windShare) {
+                const total = windShare.head + windShare.tail + windShare.cross + windShare.calm;
+                const top = ["head", "tail", "cross"].sort((a, b) => windShare[b] - windShare[a])[0];
+                const labels = { head: "modvind", tail: "medvind", cross: "sidevind" };
+                if (total && windShare[top] > 0) {
+                    chips.push(`<span class="g-${top}">${Math.round(windShare[top] / total * 100)}% ${labels[top]}</span>`);
+                }
+            }
+            els.glance.innerHTML = chips.join("");
+        }
+
+        // ---------- Højdeprofil ----------
+
+        function renderElevationProfile() {
+            const box = els.elevationProfile;
+            if (!elevation || !totalDist || !routeEles.length) {
+                els.profileCard.hidden = true;
+                box.innerHTML = "";
+                return;
+            }
+            const W = 300;
+            const H = 90;
+            const step = Math.max(1, Math.ceil(routeEles.length / 300));
+            const range = Math.max(elevation.max - elevation.min, 10);
+            const x = (km) => (km / totalDist * W).toFixed(2);
+            const y = (ele) => (H - 6 - (ele - elevation.min) / range * (H - 16)).toFixed(2);
+            const parts = [];
+            for (let i = 0; i < routeEles.length; i += step) {
+                if (routeEles[i] === null) continue;
+                parts.push(`${x(cumulativeKm[i])},${y(routeEles[i])}`);
+            }
+            const lastIdx = routeEles.length - 1;
+            if (routeEles[lastIdx] !== null) parts.push(`${x(cumulativeKm[lastIdx])},${y(routeEles[lastIdx])}`);
+            if (parts.length < 2) {
+                els.profileCard.hidden = true;
+                return;
+            }
+            const markers = routeOrderedPoints().map(p => {
+                const color = p.type === "start" ? "var(--tail)" : p.type === "finish" ? "var(--muted)" : "var(--accent)";
+                return `<line x1="${x(p.dist)}" x2="${x(p.dist)}" y1="0" y2="${H}" style="stroke:${color}" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />`;
+            }).join("");
+            box.innerHTML = `
+                <div class="profile-head">
+                    <span>↗ ${Math.round(elevation.gain)} m · ↘ ${Math.round(elevation.loss)} m</span>
+                    <span>${Math.round(elevation.min)}–${Math.round(elevation.max)} m o.h.</span>
+                </div>
+                <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Højdeprofil for ruten">
+                    <path class="ele-area" d="M0,${H} L${parts.join(" L")} L${W},${H} Z" />
+                    <path class="ele-line" d="M${parts.join(" L")}" vector-effect="non-scaling-stroke" />
+                    ${markers}
+                </svg>
+            `;
+            els.profileCard.hidden = false;
+        }
 
         // ---------- Visning ----------
+
+        function sheetRect() {
+            return els.panel.getBoundingClientRect();
+        }
 
         function fitRouteInVisibleArea() {
             if (!routeLine) return;
             map.invalidateSize();
-            const panelRect = els.panel.getBoundingClientRect();
-            const mapRect = map.getContainer().getBoundingClientRect();
-            const isMobileLayout = window.matchMedia("(max-width: 720px)").matches;
-            const safe = 22;
-            const options = { animate: false, maxZoom: 16 };
+            const panelRect = sheetRect();
+            const safe = 24;
+            const options = { animate: true, duration: 0.4, maxZoom: 16 };
 
-            if (isMobileLayout) {
-                // Menuen ligger nederst på mobil. Nederste padding svarer til den synlige menu,
-                // så ruten zoomes mest muligt uden at blive dækket.
-                options.paddingTopLeft = [safe, safe];
-                options.paddingBottomRight = [safe, Math.max(safe, Math.ceil(mapRect.bottom - panelRect.top) + safe)];
+            if (MOBILE_QUERY.matches) {
+                // Arket ligger nederst på mobil – hold ruten fri af det og af statuslinjen.
+                options.paddingTopLeft = [safe, safe + 50];
+                options.paddingBottomRight = [safe, Math.max(safe, Math.ceil(window.innerHeight - panelRect.top) + safe)];
             } else {
-                // Menuen ligger til højre på desktop. Højre padding svarer til menuens overlap.
-                options.paddingTopLeft = [safe, safe];
-                options.paddingBottomRight = [Math.max(safe, Math.ceil(mapRect.right - panelRect.left) + safe), safe];
+                // Panelet ligger til venstre på større skærme.
+                options.paddingTopLeft = [Math.ceil(panelRect.right) + safe, safe];
+                options.paddingBottomRight = [safe + 50, safe];
             }
-
             map.fitBounds(routeLine.getBounds(), options);
         }
 
+        let resizeTimer = null;
         window.addEventListener("resize", () => {
-            clearTimeout(window.__routeFitTimer);
-            window.__routeFitTimer = setTimeout(fitRouteInVisibleArea, 150);
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                applySheet(sheetState, false);
+                fitRouteInVisibleArea();
+            }, 150);
         });
 
         function updateStats() {
-            const speed = getSpeed();
-            const start = parseDatoTid(els.startDate.value, els.startTime.value);
-            if (!totalDist) {
-                els.statsSection.style.display = "none";
-            }
-            if (!totalDist || !speed || !start) {
-                els.endDate.value = "";
-                els.endTime.value = "";
+            const hasRoute = totalDist > 0;
+            els.emptyState.hidden = hasRoute;
+            els.routeContent.hidden = !hasRoute;
+            els.refreshBtn.hidden = !hasRoute;
+            els.fitBtn.hidden = !hasRoute;
+            els.routeSubtitle.textContent = hasRoute ? (routeName || "Din rute") : "Vejret langs din rute – når du er der";
+            els.routeSubtitle.title = hasRoute ? (routeName || "") : "";
+            if (!hasRoute) {
+                els.hero.innerHTML = "";
+                els.profileCard.hidden = true;
                 return;
             }
-            const durationHours = totalDist / speed;
-            const end = new Date(start.getTime() + durationHours * 3600000);
-            els.endDate.value = formatDateDA(end);
-            els.endTime.value = formatTime24(end);
-            const climb = elevation
-                ? `<div class="stat"><small>Højdemeter</small><strong>↗ ${Math.round(elevation.gain)} m</strong></div>`
-                : `<div class="stat"><small>Højdemeter</small><strong>–</strong></div>`;
-            els.routeInfo.innerHTML = `
-                <div class="stat"><small>Distance</small><strong>${fmtNum(totalDist)} km</strong></div>
-                <div class="stat"><small>Køretid</small><strong>${durationLabel(durationHours)}</strong></div>
-                <div class="stat"><small>Forventet i mål</small><strong>${formatTime24(end)}</strong></div>
-                ${climb}
+
+            const speed = getSpeed();
+            const start = parseDatoTid(els.startDate.value, els.startTime.value);
+            const durationHours = speed ? totalDist / speed : null;
+            const end = start && durationHours ? new Date(start.getTime() + durationHours * 3600000) : null;
+            const sameDay = start && end && start.toDateString() === end.toDateString();
+            els.hero.innerHTML = `
+                <div class="hero-times">
+                    <div><small>${start ? dayLabel(start) : "Start"}</small><b>${start ? formatTime24(start) : "–"}</b></div>
+                    <div class="hero-mid">${durationLabel(durationHours)}<div class="track"></div></div>
+                    <div class="end"><small>${end && !sameDay ? dayLabel(end) : "I mål"}</small><b>${end ? formatTime24(end) : "–"}</b></div>
+                </div>
+                <div class="hero-chips">
+                    <span>📏 ${fmtNum(totalDist)} km</span>
+                    ${elevation ? `<span>⛰️ ${Math.round(elevation.gain)} hm</span>` : ""}
+                    ${speed ? `<span>🚴 ${fmtNum(speed)} km/t</span>` : ""}
+                </div>
             `;
-            els.routeName.textContent = routeName || "";
-            els.routeName.title = routeName || "";
-            els.statsSection.style.display = "block";
             renderElevationProfile();
         }
 
         function renderListSkeleton() {
             els.list.innerHTML = "";
-            els.pointCount.textContent = `${pointCollection.length} punkt${pointCollection.length === 1 ? "" : "er"}`;
-            if (!pointCollection.length) {
-                els.list.innerHTML = `<div class="hint">Ingen punkter endnu. Upload en GPX-rute først.</div>`;
-                return;
-            }
+            els.pointCount.textContent = String(pointCollection.length);
+            if (!pointCollection.length) return;
 
             updatePointMarkers();
             for (const p of routeOrderedPoints()) {
-                const card = document.createElement("div");
-                card.className = `poi-card ${p.type === "start" ? "start" : p.type === "finish" ? "finish" : ""}`;
+                const passage = pointPassageTime(p);
+                const number = p.type === "user" ? userPointNumber(p) : null;
+                const dotLabel = p.type === "start" ? "S" : p.type === "finish" ? "M" : number;
+                const card = document.createElement("article");
+                card.className = "pt";
                 card.id = `card-${p.id}`;
                 card.innerHTML = `
-                    <div class="poi-top">
-                        <div>
-                            <div class="poi-name" id="name-${p.id}">${escapeHtml(pointTitle(p))}</div>
-                            <div class="poi-meta">${fmtNum(p.dist)} km fra start</div>
-                        </div>
-                        ${p.type === "user" ? `<button class="delete-btn" type="button" title="Fjern punkt" aria-label="Fjern punkt" onclick="removePoint('${p.id}')">×</button>` : ""}
+                    <div class="pt-time">
+                        <b>${passage ? formatTime24(passage) : "–"}</b>
+                        <span>${fmtNum(p.dist, p.dist < 10 ? 1 : 0)} km</span>
+                        <div class="dot ${p.type}">${dotLabel}</div>
                     </div>
-                    <div class="weather" id="weather-${p.id}"><div class="weather-line full">Henter vejr...</div></div>
+                    <div class="pt-main">
+                        <div class="pt-name" id="name-${p.id}">${escapeHtml(pointTitle(p))}</div>
+                        <div id="weather-${p.id}"><div class="skeleton"></div><div class="skeleton" style="width:55%"></div></div>
+                    </div>
+                    ${p.type === "user" ? `<button class="pt-del" type="button" data-remove="${p.id}" title="Fjern punkt" aria-label="Fjern punkt">${ICONS.trash}</button>` : "<span></span>"}
                 `;
-                // Klik på kortet i listen centrerer kortet på punktet.
                 card.addEventListener("click", (event) => {
-                    if (event.target.closest(".delete-btn")) return;
-                    map.setView([p.lat, p.lon], Math.max(map.getZoom(), 12));
-                    p.marker.openPopup();
+                    const del = event.target.closest("[data-remove]");
+                    if (del) {
+                        event.stopPropagation();
+                        removePoint(del.dataset.remove);
+                        return;
+                    }
+                    if (MOBILE_QUERY.matches) setSheet("peek");
+                    setTimeout(() => {
+                        map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13), { animate: true });
+                        p.marker.openPopup();
+                    }, MOBILE_QUERY.matches ? 300 : 0);
                 });
                 els.list.appendChild(card);
             }
         }
+
+        // ---------- Faner ----------
+
+        function selectTab(name) {
+            const overview = name === "overview";
+            els.tabOverviewBtn.setAttribute("aria-selected", String(overview));
+            els.tabPointsBtn.setAttribute("aria-selected", String(!overview));
+            els.tabOverview.hidden = !overview;
+            els.tabPoints.hidden = overview;
+        }
+
+        // ---------- Bottom sheet (mobil) ----------
+
+        let sheetState = "half";
+        function sheetHeights() {
+            const vh = window.innerHeight;
+            const grab = els.sheetGrab.offsetHeight;
+            return {
+                peek: Math.min(grab + 2, vh * 0.45),
+                half: Math.round(vh * 0.56),
+                full: Math.round(vh - 60)
+            };
+        }
+
+        function applySheet(state, animate = true) {
+            if (!MOBILE_QUERY.matches) {
+                els.panel.style.height = "";
+                return;
+            }
+            sheetState = state;
+            if (!animate) els.panel.classList.add("dragging");
+            els.panel.style.height = `${sheetHeights()[state]}px`;
+            els.panel.dataset.sheet = state;
+            if (!animate) requestAnimationFrame(() => els.panel.classList.remove("dragging"));
+        }
+
+        let sheetFitTimer = null;
+        function setSheet(state) {
+            applySheet(state);
+            clearTimeout(sheetFitTimer);
+            sheetFitTimer = setTimeout(() => map.invalidateSize(), 320);
+        }
+
+        (function initSheetDrag() {
+            let drag = null;
+            els.sheetGrab.addEventListener("pointerdown", (e) => {
+                if (!MOBILE_QUERY.matches) return;
+                if (e.target.closest("button, label, input, a")) return;
+                drag = { y: e.clientY, h: els.panel.offsetHeight, t: performance.now(), moved: false };
+                els.panel.classList.add("dragging");
+                els.sheetGrab.setPointerCapture(e.pointerId);
+            });
+            els.sheetGrab.addEventListener("pointermove", (e) => {
+                if (!drag) return;
+                const dy = e.clientY - drag.y;
+                if (Math.abs(dy) > 4) drag.moved = true;
+                const hs = sheetHeights();
+                const h = Math.min(hs.full, Math.max(hs.peek, drag.h - dy));
+                els.panel.style.height = `${h}px`;
+            });
+            const end = (e) => {
+                if (!drag) return;
+                els.panel.classList.remove("dragging");
+                const dy = e.clientY - drag.y;
+                const dt = Math.max(1, performance.now() - drag.t);
+                const velocity = dy / dt; // px/ms, positiv = nedad
+                const hs = sheetHeights();
+                const order = ["peek", "half", "full"];
+                let next;
+                if (!drag.moved) {
+                    next = sheetState === "peek" ? "half" : sheetState === "half" ? "full" : "half";
+                } else if (velocity < -0.4) {
+                    next = order[Math.min(2, order.indexOf(sheetState) + 1)];
+                } else if (velocity > 0.4) {
+                    next = order[Math.max(0, order.indexOf(sheetState) - 1)];
+                } else {
+                    const h = els.panel.offsetHeight;
+                    next = order.reduce((best, s) => Math.abs(hs[s] - h) < Math.abs(hs[best] - h) ? s : best, "half");
+                }
+                drag = null;
+                setSheet(next);
+            };
+            els.sheetGrab.addEventListener("pointerup", end);
+            els.sheetGrab.addEventListener("pointercancel", end);
+        })();
+
+        MOBILE_QUERY.addEventListener?.("change", () => {
+            applySheet(sheetState, false);
+            setTimeout(fitRouteInVisibleArea, 50);
+        });
 
         async function updateWeather(runId) {
             const start = parseDatoTid(els.startDate.value, els.startTime.value);
@@ -1970,7 +2277,7 @@
             updatePointMarkers();
             windShare = renderWindRoute();
             renderSummary();
-            findBestStarts(runId);
+            findBestStarts(runId).then(() => { els.bestCard.hidden = !els.bestStarts.innerHTML.trim(); });
             if (errorCount > 0) {
                 setStatus(`Vejrdata kunne ikke hentes for ${errorCount} punkt${errorCount === 1 ? "" : "er"}. Tjek forbindelsen og tryk “Opdater vejr”.`);
             } else if (unavailableCount > 0) {
@@ -2049,7 +2356,8 @@
             routeName = parsed.name || (fileName ? fileName.replace(/\.gpx$/i, "") : null);
             currentGpx = { text, name: fileName };
 
-            routeLine = L.polyline(polylineCoords, { color: "#00e5ff", weight: 5, opacity: 0.95 }).addTo(routeLayer);
+            L.polyline(polylineCoords, { color: "#ffffff", weight: 9, opacity: 0.9, interactive: false }).addTo(routeLayer);
+            routeLine = L.polyline(polylineCoords, { color: "#2f6bff", weight: 5, opacity: 1 }).addTo(routeLayer);
 
             const first = polylineCoords[0];
             const last = polylineCoords[polylineCoords.length - 1];
@@ -2066,26 +2374,26 @@
             return true;
         }
 
-        async function handleGpxFile(file) {
-            closeWelcome();
-            setStatus("Indlæser GPX-rute...");
-            try {
-                const text = await file.text();
-                if (loadRoute(text, file.name)) {
-                    setStatus("Ruten er indlæst. Klik på ruten for at tilføje vejrpunkter, eller brug “Auto-punkter”.");
-                    setMobilePanel(false);
-                    fitRouteInVisibleArea();
-                }
-            } catch (err) {
-                setStatus("GPX-filen kunne ikke læses. Prøv en anden fil.");
-            }
-        }
-
         function clearRoute() {
             resetRoute();
             saveState();
             updateAll();
             setStatus("Ruten er fjernet. Upload en GPX-rute for at starte.");
+        }
+
+        async function handleGpxFile(file) {
+            setStatus("Indlæser rute…");
+            try {
+                const text = await file.text();
+                if (loadRoute(text, file.name)) {
+                    selectTab("overview");
+                    setStatus("Ruten er indlæst – tryk på ruten for at tilføje vejrpunkter.");
+                    setSheet("half");
+                    setTimeout(fitRouteInVisibleArea, 330);
+                }
+            } catch (err) {
+                setStatus("GPX-filen kunne ikke læses. Prøv en anden fil.");
+            }
         }
 
         // ---------- Hændelser ----------
@@ -2122,15 +2430,36 @@
             if (file) handleGpxFile(file);
         });
 
-        els.speed.addEventListener("input", () => {
+        let speedSaveTimer = null;
+        function onSpeedChanged() {
             updateAll();
-            saveState();
-        });
+            clearTimeout(speedSaveTimer);
+            speedSaveTimer = setTimeout(saveState, 400);
+        }
+        els.speed.addEventListener("input", onSpeedChanged);
+        function nudgeSpeed(delta) {
+            const current = getSpeed() ?? 25;
+            const next = Math.min(80, Math.max(5, Math.round((current + delta) * 2) / 2));
+            els.speed.value = String(next);
+            onSpeedChanged();
+        }
+        els.speedDown.addEventListener("click", () => nudgeSpeed(-1));
+        els.speedUp.addEventListener("click", () => nudgeSpeed(1));
+
         els.refreshBtn.addEventListener("click", () => {
             weatherCache.clear();
+            els.refreshBtn.classList.add("spinning");
+            setTimeout(() => els.refreshBtn.classList.remove("spinning"), 900);
             updateAll();
         });
         els.autoPointsBtn.addEventListener("click", addAutoPoints);
+        els.clearRouteBtn.addEventListener("click", () => {
+            if (confirm("Vil du fjerne ruten og alle vejrpunkter?")) clearRoute();
+        });
+        els.fitBtn.addEventListener("click", fitRouteInVisibleArea);
+        els.tabOverviewBtn.addEventListener("click", () => selectTab("overview"));
+        els.tabPointsBtn.addEventListener("click", () => selectTab("points"));
+
         els.elevationProfile.addEventListener("click", (event) => {
             const svg = els.elevationProfile.querySelector("svg");
             if (!svg || !totalDist) return;
@@ -2141,54 +2470,22 @@
             addPoint(pt.lat, pt.lon, null, "user", km);
             setStatus(`Vejrpunkt tilføjet ved km ${fmtNum(km)}.`);
         });
-        els.clearRouteBtn.addEventListener("click", () => {
-            if (confirm("Vil du fjerne ruten og alle vejrpunkter?")) clearRoute();
-        });
 
         map.on("click", (e) => {
             if (polylineCoords.length < 2) {
-                setStatus("Upload en GPX-rute før du tilføjer vejrpunkter.");
+                setStatus("Upload en GPX-rute, før du tilføjer vejrpunkter.");
                 return;
             }
             const snap = nearestRoutePoint(e.latlng);
-            if (snap.distanceFromClick > 1000) {
-                setStatus("Klik tættere på ruten for at tilføje et punkt.");
+            // Tolerancen følger zoomniveauet, så det er let at ramme ruten med en finger.
+            const tolerance = Math.max(250, 40 * 40075016 * Math.cos(e.latlng.lat * Math.PI / 180) / Math.pow(2, map.getZoom() + 8));
+            if (snap.distanceFromClick > tolerance) {
+                setStatus("Tryk tættere på ruten for at tilføje et punkt.");
                 return;
             }
             addPoint(snap.lat, snap.lon, null, "user", snap.dist);
-            if (navigator.vibrate) navigator.vibrate(25);
-            setStatus("Vejrpunkt tilføjet.");
-        });
-
-        function handleWelcomeCloseEvent(event) {
-            const target = event.target;
-            if (
-                target === els.welcome ||
-                target?.closest?.("#closeWelcome") ||
-                target?.closest?.("#closeWelcomeX")
-            ) {
-                closeWelcome(event);
-            }
-        }
-
-        els.closeWelcome?.addEventListener("click", closeWelcome);
-        els.closeWelcomeX?.addEventListener("click", closeWelcome);
-        els.welcome?.addEventListener("click", handleWelcomeCloseEvent, true);
-        els.welcome?.addEventListener("touchend", handleWelcomeCloseEvent, { passive: false, capture: true });
-        document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") closeWelcome();
-        });
-        els.panelHandle.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            const isCollapsed = els.panel.classList.contains("collapsed");
-            setMobilePanel(isCollapsed);
-        });
-        document.querySelector(".app-title")?.addEventListener("click", (event) => {
-            if (!window.matchMedia("(max-width: 720px)").matches) return;
-            const isCollapsed = els.panel.classList.contains("collapsed");
-            if (isCollapsed) event.preventDefault();
-            setMobilePanel(isCollapsed);
+            if (navigator.vibrate) navigator.vibrate(20);
+            setStatus(`Vejrpunkt tilføjet ved km ${fmtNum(snap.dist)}.`);
         });
 
         // ---------- Opstart ----------
@@ -2196,6 +2493,7 @@
         const savedState = loadState();
         if (savedState?.speed) els.speed.value = savedState.speed;
         initPickers();
+        applySheet("half", false);
 
         let restored = false;
         if (savedState?.gpx?.text) {
@@ -2207,10 +2505,7 @@
             }
         }
         if (!restored) updateAll();
-
-        ensureSingleWelcomePopup();
-        showWelcomeIfNeeded(restored);
-        setMobilePanel(false);
+        setTimeout(fitRouteInVisibleArea, 350);
     </script>
 </body>
 </html>
