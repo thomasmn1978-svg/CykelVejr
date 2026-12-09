@@ -95,6 +95,12 @@
             background: var(--bg);
         }
 
+        @media (prefers-color-scheme: dark) {
+            .leaflet-tile-pane {
+                filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.6);
+            }
+        }
+
         .leaflet-control-attribution {
             background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
             color: var(--muted) !important;
@@ -954,20 +960,11 @@
         const map = L.map("map", { zoomControl: false, attributionControl: true }).setView([56.2, 10.7], 7);
         L.control.zoom({ position: "topright" }).addTo(map);
 
-        // Lyst eller mørkt kort, der følger telefonens/computerens tema.
-        let baseLayer = null;
-        function applyBaseLayer() {
-            if (baseLayer) map.removeLayer(baseLayer);
-            const style = DARK_QUERY.matches ? "dark_all" : "rastertiles/voyager";
-            baseLayer = L.tileLayer(`https://{s}.basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png`, {
-                maxZoom: 20,
-                subdomains: "abcd",
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            }).addTo(map);
-            baseLayer.bringToBack();
-        }
-        applyBaseLayer();
-        DARK_QUERY.addEventListener?.("change", applyBaseLayer);
+        // OpenStreetMaps egne kortfliser kræver ingen API-nøgle. I mørkt tema gøres kortet mørkt med et CSS-filter.
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
 
         const routeLayer = L.layerGroup().addTo(map);
         const windLayer = L.layerGroup().addTo(map);

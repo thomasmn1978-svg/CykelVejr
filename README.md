@@ -27,6 +27,6 @@ Designet er bygget til både computer og smartphone: på mobil ligger alt i et a
 ## Datakilder
 
 - Vejr: [MET Norway Locationforecast](https://api.met.no/) (YR)
-- Kort: [OpenStreetMap](https://www.openstreetmap.org/)-data med kortstil fra [CARTO](https://carto.com/attributions)
+- Kort: [OpenStreetMap](https://www.openstreetmap.org/)
 - Stednavne: Nominatim (max 1 opslag pr. sekund)
 - Biblioteker: Leaflet og flatpickr
