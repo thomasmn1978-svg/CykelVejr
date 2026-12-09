@@ -579,6 +579,69 @@
 
         .leaflet-popup-content { font-size: 0.82rem; line-height: 1.4; }
 
+        #elevationProfile { margin-top: 10px; display: none; }
+        #elevationProfile .profile-head {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 0.68rem;
+            margin-bottom: 3px;
+        }
+        #elevationProfile svg {
+            display: block;
+            width: 100%;
+            height: 70px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            cursor: crosshair;
+        }
+
+        .best-starts { grid-column: 1 / -1; display: grid; gap: 6px; }
+        .best-starts .bs-title { font-size: 0.75rem; font-weight: 800; color: #cbd5e1; margin-top: 2px; }
+        .best-start {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 9px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            font-size: 0.76rem;
+        }
+        .best-start.current { border-color: rgba(57, 255, 136, 0.45); }
+        .best-start .bs-rank { font-size: 1rem; }
+        .best-start .bs-body { flex: 1; min-width: 0; line-height: 1.3; }
+        .best-start .bs-body strong { font-size: 0.82rem; }
+        .best-start .bs-body span { color: var(--muted); display: block; }
+        .best-start button {
+            flex: 0 0 auto;
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            background: rgba(0, 229, 255, 0.10);
+            color: #cffafe;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .wind-legend {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.72rem;
+            color: var(--muted);
+        }
+        .wind-legend i {
+            display: inline-block;
+            width: 16px;
+            height: 4px;
+            border-radius: 2px;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
         @media (max-width: 720px) {
             body { touch-action: manipulation; }
 
@@ -696,6 +759,7 @@
                 <span class="route-name" id="routeName"></span>
             </div>
             <div id="route-info"></div>
+            <div id="elevationProfile" title="Klik på profilen for at tilføje et vejrpunkt"></div>
             <div class="btn-row keep-cols">
                 <button class="btn secondary small" id="autoPointsBtn" type="button">➕ Auto-punkter</button>
                 <button class="btn secondary small" id="clearRouteBtn" type="button">🗑️ Ryd rute</button>
@@ -734,7 +798,9 @@
         }).addTo(map);
 
         const routeLayer = L.layerGroup().addTo(map);
+        const windLayer = L.layerGroup().addTo(map);
         const pointLayer = L.layerGroup().addTo(map);
+        const WIND_COLORS = { head: "#ff4d4d", tail: "#39ff88", cross: "#facc15", calm: "#94a3b8" };
 
         let routeLine = null;
         let pointCollection = [];
@@ -742,6 +808,10 @@
         let cumulativeKm = [];
         let totalDist = 0;
         let elevation = null;
+        let routeEles = [];
+        let windShare = null;
+        let datePicker = null;
+        let timePicker = null;
         let routeName = null;
         let currentGpx = null;
         let weatherCache = new Map();
@@ -761,6 +831,7 @@
             statsSection: document.getElementById("statsSection"),
             summarySection: document.getElementById("summarySection"),
             summary: document.getElementById("summary"),
+            elevationProfile: document.getElementById("elevationProfile"),
             pointCount: document.getElementById("pointCount"),
             refreshBtn: document.getElementById("refreshBtn"),
             autoPointsBtn: document.getElementById("autoPointsBtn"),
@@ -905,7 +976,7 @@
 
         function initPickers() {
             const now = new Date();
-            flatpickr(els.startDate, {
+            datePicker = flatpickr(els.startDate, {
                 locale: "da",
                 dateFormat: "d-m-Y",
                 defaultDate: now,
@@ -914,7 +985,7 @@
                 onChange: updateAll
             });
 
-            flatpickr(els.startTime, {
+            timePicker = flatpickr(els.startTime, {
                 locale: "da",
                 enableTime: true,
                 noCalendar: true,
@@ -1280,7 +1351,7 @@
             return { ts: best, reason: null };
         }
 
-        async function fetchWeather(p, target) {
+        async function getForecastData(p) {
             // MET beder om max 4 decimaler – det giver også bedre cache-træf.
             const lat = p.lat.toFixed(4);
             const lon = p.lon.toFixed(4);
@@ -1303,7 +1374,11 @@
             } else {
                 data = await data;
             }
-            const timeseries = data.properties?.timeseries || [];
+            return data.properties?.timeseries || [];
+        }
+
+        async function fetchWeather(p, target) {
+            const timeseries = await getForecastData(p);
             const choice = chooseForecast(timeseries, target);
             return { ts: choice.ts, reason: choice.reason, timeseries };
         }
@@ -1325,7 +1400,7 @@
             return bestDelta <= 3 * 60 * 60 * 1000 ? best : null;
         }
 
-        function extractWeather(ts, target, timeseries, p) {
+        function extractWeather(ts, target, timeseries, p, bearing = routeBearingAt(p.dist)) {
             const instant = ts.data.instant.details;
             const hasHour = !!ts.data.next_1_hours;
             const next = ts.data.next_1_hours?.details || ts.data.next_6_hours?.details || {};
@@ -1341,7 +1416,7 @@
                 wind,
                 gust,
                 windFrom,
-                effect: windEffect(windFrom, routeBearingAt(p.dist), wind),
+                effect: windEffect(windFrom, bearing, wind),
                 forecastTime: new Date(ts.time),
                 passage: target
             };
@@ -1421,14 +1496,25 @@
                 <div class="stat"><small>Temperatur</small><strong>${tempText}</strong></div>
                 <div class="stat"><small>Mest nedbør (pr. time)</small><strong>${rainText}</strong></div>
                 <div class="stat"><small>Kraftigste vindstød</small><strong>${maxGust === null ? "–" : `${fmtNum(maxGust)} m/s`}</strong></div>
-                <div class="stat"><small>Vind ved punkterne</small><strong>${windParts.join(" · ") || "–"}</strong></div>
+                <div class="stat"><small>${windShare ? "Vind på ruten (andel af km)" : "Vind ved punkterne"}</small><strong>${windShare ? windShareText(windShare) : (windParts.join(" · ") || "–")}</strong></div>
             `;
+            if (windShare) {
+                html += `<div class="wind-legend">
+                    <span><i style="background:${WIND_COLORS.head}"></i>Modvind</span>
+                    <span><i style="background:${WIND_COLORS.tail}"></i>Medvind</span>
+                    <span><i style="background:${WIND_COLORS.cross}"></i>Sidevind</span>
+                    <span><i style="background:${WIND_COLORS.calm}"></i>Stille</span>
+                </div>`;
+            }
             if (worst) {
                 html += `<div class="tip">🔴 Hårdeste modvind ved <strong>${escapeHtml(pointTitle(worst))}</strong> (${fmtNum(worst.dist)} km): ${worst.weather.effect.detail}.</div>`;
             }
             if (minTemp !== null) {
                 html += `<div class="tip">${clothingTip(minTemp, maxRain, maxProb, maxWind)}</div>`;
             }
+            const light = daylightTip();
+            if (light) html += `<div class="tip">${light}</div>`;
+            html += `<div class="best-starts" id="bestStarts"></div>`;
             els.summary.innerHTML = html;
             els.summarySection.style.display = "block";
         }
@@ -1439,6 +1525,314 @@
             if (!start || !speed) return null;
             return new Date(start.getTime() + (p.dist / speed * 3600000));
         }
+
+        // ---------- Sol og dagslys ----------
+
+        // Solopgang/-nedgang efter samme formler som SunCalc (NOAA). Præcis nok til at advare om mørke.
+        function sunTimes(date, lat, lon) {
+            const rad = Math.PI / 180;
+            const dayMs = 86400000;
+            const J1970 = 2440588;
+            const J2000 = 2451545;
+            const J0 = 0.0009;
+            const e = rad * 23.4397;
+            const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+            const d = noon.valueOf() / dayMs - 0.5 + J1970 - J2000;
+            const lw = rad * -lon;
+            const phi = rad * lat;
+            const n = Math.round(d - J0 - lw / (2 * Math.PI));
+            const approxTransit = (ht) => J0 + (ht + lw) / (2 * Math.PI) + n;
+            const ds = approxTransit(0);
+            const M = rad * (357.5291 + 0.98560028 * ds);
+            const C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+            const L = M + C + rad * 102.9372 + Math.PI;
+            const dec = Math.asin(Math.sin(e) * Math.sin(L));
+            const transitJ = (a) => J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+            const jNoon = transitJ(ds);
+            const cosW = (Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+            if (cosW < -1 || cosW > 1) return null; // midnatssol eller polarnat
+            const jSet = transitJ(approxTransit(Math.acos(cosW)));
+            const jRise = jNoon - (jSet - jNoon);
+            const fromJulian = (j) => new Date((j + 0.5 - J1970) * dayMs);
+            return { sunrise: fromJulian(jRise), sunset: fromJulian(jSet) };
+        }
+
+        function isDark(time, lat, lon) {
+            const s = sunTimes(time, lat, lon);
+            return s ? (time < s.sunrise || time > s.sunset) : false;
+        }
+
+        function daylightTip() {
+            const start = parseDatoTid(els.startDate.value, els.startTime.value);
+            const speed = getSpeed();
+            if (!start || !speed || polylineCoords.length < 2) return null;
+            const end = new Date(start.getTime() + totalDist / speed * 3600000);
+            const [lat, lon] = polylineCoords[0];
+            const sStart = sunTimes(start, lat, lon);
+            const sEnd = sunTimes(end, lat, lon);
+            if (!sStart || !sEnd) return null;
+            if (start < sStart.sunrise) {
+                return `🔦 Du starter før solopgang (kl. ${formatTime24(sStart.sunrise)}) – husk lygter og refleksvest.`;
+            }
+            if (start > sStart.sunset) {
+                return `🔦 Solen er gået ned (kl. ${formatTime24(sStart.sunset)}), når du starter – husk lygter og refleksvest.`;
+            }
+            if (end > sEnd.sunset) {
+                return `🔦 Solen går ned kl. ${formatTime24(sEnd.sunset)}, men du er først i mål kl. ${formatTime24(end)} – husk lygter.`;
+            }
+            const margin = Math.round((sEnd.sunset - end) / 60000);
+            if (margin < 45) {
+                return `🌇 Solnedgang kl. ${formatTime24(sEnd.sunset)} – kun ${margin} min efter du er i mål. Tag lygter med for en sikkerheds skyld.`;
+            }
+            return `☀️ Dagslys hele vejen (solopgang kl. ${formatTime24(sStart.sunrise)}, solnedgang kl. ${formatTime24(sEnd.sunset)}).`;
+        }
+
+        // ---------- Vindfarvet rute ----------
+
+        // Farver hvert stykke af ruten efter vinden ved det nærmeste vejrpunkt og den lokale kørselsretning.
+        // Returnerer antal km med mod-, med-, side- og ingen vind.
+        function renderWindRoute() {
+            windLayer.clearLayers();
+            const wp = routeOrderedPoints().filter(p => p.weather && p.weather.wind !== null && p.weather.windFrom !== null);
+            const n = polylineCoords.length;
+            if (!wp.length || n < 2) return null;
+
+            const kmByKind = { head: 0, tail: 0, cross: 0, calm: 0 };
+            let lo = 0;
+            let hi = 0;
+            let k = 0;
+            let runKind = null;
+            let runCoords = [];
+            const flush = () => {
+                if (runCoords.length > 1) {
+                    L.polyline(runCoords, {
+                        color: WIND_COLORS[runKind],
+                        weight: 6,
+                        opacity: 0.92,
+                        interactive: false
+                    }).addTo(windLayer);
+                }
+            };
+
+            for (let i = 0; i < n - 1; i++) {
+                const km = (cumulativeKm[i] + cumulativeKm[i + 1]) / 2;
+                while (lo < i && cumulativeKm[lo] < km - 0.5) lo++;
+                if (hi < i + 1) hi = i + 1;
+                while (hi < n - 1 && cumulativeKm[hi] < km + 0.5) hi++;
+                const a = polylineCoords[lo];
+                const b = polylineCoords[hi];
+                const bearing = (a[0] === b[0] && a[1] === b[1])
+                    ? routeBearing(polylineCoords[i], polylineCoords[i + 1])
+                    : routeBearing(a, b);
+                while (k < wp.length - 1 && Math.abs(wp[k + 1].dist - km) <= Math.abs(wp[k].dist - km)) k++;
+                const w = wp[k].weather;
+                const kind = windEffect(w.windFrom, bearing, w.wind)?.kind || "calm";
+                kmByKind[kind] += cumulativeKm[i + 1] - cumulativeKm[i];
+
+                if (kind !== runKind) {
+                    flush();
+                    runKind = kind;
+                    runCoords = [polylineCoords[i]];
+                }
+                runCoords.push(polylineCoords[i + 1]);
+            }
+            flush();
+            return kmByKind;
+        }
+
+        function windShareText(share) {
+            const total = share.head + share.tail + share.cross + share.calm;
+            if (!total) return "–";
+            const labels = { head: "mod", tail: "med", cross: "side", calm: "stille" };
+            return Object.entries(share)
+                .filter(([, km]) => km / total >= 0.01)
+                .sort((a, b) => b[1] - a[1])
+                .map(([kind, km]) => `${Math.round(km / total * 100)}% ${labels[kind]}`)
+                .join(" · ");
+        }
+
+        // ---------- Højdeprofil ----------
+
+        function renderElevationProfile() {
+            const box = els.elevationProfile;
+            if (!elevation || !totalDist || !routeEles.length) {
+                box.style.display = "none";
+                box.innerHTML = "";
+                return;
+            }
+            const W = 300;
+            const H = 70;
+            const step = Math.max(1, Math.ceil(routeEles.length / 300));
+            const range = Math.max(elevation.max - elevation.min, 10);
+            const x = (km) => (km / totalDist * W).toFixed(2);
+            const y = (ele) => (H - 4 - (ele - elevation.min) / range * (H - 12)).toFixed(2);
+            const parts = [];
+            for (let i = 0; i < routeEles.length; i += step) {
+                if (routeEles[i] === null) continue;
+                parts.push(`${x(cumulativeKm[i])},${y(routeEles[i])}`);
+            }
+            const lastIdx = routeEles.length - 1;
+            if (routeEles[lastIdx] !== null) parts.push(`${x(cumulativeKm[lastIdx])},${y(routeEles[lastIdx])}`);
+            if (parts.length < 2) {
+                box.style.display = "none";
+                return;
+            }
+            const line = `M${parts.join(" L")}`;
+            const area = `M0,${H} L${parts.join(" L")} L${W},${H} Z`;
+            const markers = routeOrderedPoints().map(p => {
+                const color = p.type === "start" ? "#22c55e" : p.type === "finish" ? "#f59e0b" : "#38bdf8";
+                return `<line x1="${x(p.dist)}" x2="${x(p.dist)}" y1="0" y2="${H}" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" />`;
+            }).join("");
+            box.innerHTML = `
+                <div class="profile-head">
+                    <span>Højdeprofil</span>
+                    <span>${Math.round(elevation.min)}–${Math.round(elevation.max)} m · ↗ ${Math.round(elevation.gain)} m · ↘ ${Math.round(elevation.loss)} m</span>
+                </div>
+                <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Højdeprofil for ruten">
+                    <defs>
+                        <linearGradient id="eleFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.45" />
+                            <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.03" />
+                        </linearGradient>
+                    </defs>
+                    <path d="${area}" fill="url(#eleFill)" />
+                    <path d="${line}" fill="none" stroke="#00e5ff" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+                    ${markers}
+                </svg>
+            `;
+            box.style.display = "block";
+        }
+
+        // ---------- Bedste starttid ----------
+
+        const DAY_NAMES = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
+        function dayLabel(date) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const day = new Date(date);
+            day.setHours(0, 0, 0, 0);
+            const diff = Math.round((day - today) / 86400000);
+            if (diff === 0) return "I dag";
+            if (diff === 1) return "I morgen";
+            const name = DAY_NAMES[date.getDay()];
+            return name.charAt(0).toUpperCase() + name.slice(1);
+        }
+
+        // Prøver alle hele timer de næste 48 timer og finder de starttider med mindst regn,
+        // mindst modvind, mindst kulde og mest dagslys.
+        async function findBestStarts(runId) {
+            const box = document.getElementById("bestStarts");
+            const speed = getSpeed();
+            const pts = routeOrderedPoints();
+            if (!box || !speed || pts.length < 2 || polylineCoords.length < 2) return;
+
+            let series;
+            try {
+                series = await Promise.all(pts.map(p => getForecastData(p)));
+            } catch (e) {
+                return;
+            }
+            if (runId !== weatherRunId) return;
+
+            const bearings = pts.map(p => routeBearingAt(p.dist));
+            const [lat, lon] = polylineCoords[0];
+            const first = new Date();
+            first.setMinutes(0, 0, 0);
+            first.setTime(first.getTime() + 3600000);
+            const results = [];
+
+            for (let h = 0; h < 48; h++) {
+                const start = new Date(first.getTime() + h * 3600000);
+                let score = 0;
+                let maxRain = 0;
+                let maxProb = 0;
+                let along = 0;
+                let dark = 0;
+                let minT = Infinity;
+                let maxT = -Infinity;
+                let ok = true;
+                for (let i = 0; i < pts.length; i++) {
+                    const target = new Date(start.getTime() + pts[i].dist / speed * 3600000);
+                    const choice = chooseForecast(series[i], target);
+                    if (!choice.ts) { ok = false; break; }
+                    const w = extractWeather(choice.ts, target, series[i], pts[i], bearings[i]);
+                    const rainPerHour = w.rainPeriod === "6 t" ? w.rain / 6 : w.rain;
+                    const prob = w.rainProb ?? (rainPerHour > 0 ? 60 : 0);
+                    const pointAlong = w.effect ? w.effect.along : 0;
+                    const pointDark = isDark(target, lat, lon);
+                    score += rainPerHour * 4 + prob / 30;
+                    score += pointAlong > 0 ? pointAlong * 0.6 : pointAlong * 0.25;
+                    if (w.temp !== null && w.temp < 8) score += (8 - w.temp) * 0.25;
+                    if (pointDark) score += 3;
+                    maxRain = Math.max(maxRain, rainPerHour);
+                    maxProb = Math.max(maxProb, prob);
+                    along += pointAlong;
+                    dark += pointDark ? 1 : 0;
+                    if (w.temp !== null) {
+                        minT = Math.min(minT, w.temp);
+                        maxT = Math.max(maxT, w.temp);
+                    }
+                }
+                if (!ok) continue;
+                results.push({ start, score: score / pts.length, maxRain, maxProb, along: along / pts.length, dark, minT, maxT });
+            }
+
+            if (runId !== weatherRunId) return;
+            if (!results.length) {
+                box.innerHTML = "";
+                return;
+            }
+
+            const picks = [];
+            for (const r of [...results].sort((a, b) => a.score - b.score)) {
+                if (picks.every(p => Math.abs(p.start - r.start) >= 3 * 3600000)) picks.push(r);
+                if (picks.length === 3) break;
+            }
+
+            const current = parseDatoTid(els.startDate.value, els.startTime.value);
+            const medals = ["🥇", "🥈", "🥉"];
+            const rows = picks.map((r, i) => {
+                const desc = [];
+                desc.push(r.maxRain < 0.1 && r.maxProb < 30 ? "tørt" : `op til ${fmtNum(r.maxRain)} mm/t (${Math.round(r.maxProb)}%)`);
+                if (r.along > 1) desc.push("mest modvind");
+                else if (r.along < -1) desc.push("mest medvind");
+                else desc.push("neutral vind");
+                if (Number.isFinite(r.minT)) {
+                    desc.push(Math.round(r.minT) === Math.round(r.maxT)
+                        ? `${Math.round(r.minT)} °C`
+                        : `${Math.round(r.minT)}–${Math.round(r.maxT)} °C`);
+                }
+                if (r.dark) desc.push("🌙 delvist i mørke");
+                const isCurrent = current && Math.abs(current - r.start) < 30 * 60000;
+                return `
+                    <div class="best-start${isCurrent ? " current" : ""}">
+                        <span class="bs-rank">${medals[i]}</span>
+                        <div class="bs-body">
+                            <strong>${dayLabel(r.start)} kl. ${formatTime24(r.start)}</strong>
+                            <span>${desc.join(" · ")}</span>
+                        </div>
+                        ${isCurrent ? `<span title="Valgt">✅</span>` : `<button type="button" data-start="${r.start.toISOString()}">Vælg</button>`}
+                    </div>
+                `;
+            }).join("");
+            box.innerHTML = `<div class="bs-title">⏱️ Bedste starttid de næste 48 timer</div>${rows}`;
+        }
+
+        function applyStart(date) {
+            if (!datePicker || !timePicker) return;
+            datePicker.setDate(date, false);
+            timePicker.setDate(date, false);
+            updateAll();
+            setStatus(`Starttid sat til ${dayLabel(date).toLowerCase()} kl. ${formatTime24(date)}.`);
+        }
+
+        els.summary.addEventListener("click", (event) => {
+            const btn = event.target.closest("button[data-start]");
+            if (!btn) return;
+            const date = new Date(btn.dataset.start);
+            if (!Number.isNaN(date.getTime())) applyStart(date);
+        });
+
 
         // ---------- Visning ----------
 
@@ -1497,6 +1891,7 @@
             els.routeName.textContent = routeName || "";
             els.routeName.title = routeName || "";
             els.statsSection.style.display = "block";
+            renderElevationProfile();
         }
 
         function renderListSkeleton() {
@@ -1573,7 +1968,9 @@
             if (runId !== weatherRunId) return;
 
             updatePointMarkers();
+            windShare = renderWindRoute();
             renderSummary();
+            findBestStarts(runId);
             if (errorCount > 0) {
                 setStatus(`Vejrdata kunne ikke hentes for ${errorCount} punkt${errorCount === 1 ? "" : "er"}. Tjek forbindelsen og tryk “Opdater vejr”.`);
             } else if (unavailableCount > 0) {
@@ -1587,6 +1984,8 @@
         function updateAll() {
             const runId = ++weatherRunId;
             pointCollection.forEach(p => { p.weather = null; });
+            windLayer.clearLayers();
+            windShare = null;
             updateStats();
             renderListSkeleton();
             renderSummary();
@@ -1619,8 +2018,11 @@
 
         function resetRoute() {
             routeLayer.clearLayers();
+            windLayer.clearLayers();
             pointLayer.clearLayers();
             routeLine = null;
+            routeEles = [];
+            windShare = null;
             pointCollection = [];
             polylineCoords = [];
             cumulativeKm = [];
@@ -1643,6 +2045,7 @@
             polylineCoords = parsed.coords;
             buildCumulativeDistances(polylineCoords);
             elevation = computeElevation(parsed.eles);
+            routeEles = parsed.eles;
             routeName = parsed.name || (fileName ? fileName.replace(/\.gpx$/i, "") : null);
             currentGpx = { text, name: fileName };
 
@@ -1728,6 +2131,16 @@
             updateAll();
         });
         els.autoPointsBtn.addEventListener("click", addAutoPoints);
+        els.elevationProfile.addEventListener("click", (event) => {
+            const svg = els.elevationProfile.querySelector("svg");
+            if (!svg || !totalDist) return;
+            const rect = svg.getBoundingClientRect();
+            const km = Math.min(totalDist, Math.max(0, (event.clientX - rect.left) / rect.width * totalDist));
+            const pt = pointAtDistance(km);
+            if (!pt) return;
+            addPoint(pt.lat, pt.lon, null, "user", km);
+            setStatus(`Vejrpunkt tilføjet ved km ${fmtNum(km)}.`);
+        });
         els.clearRouteBtn.addEventListener("click", () => {
             if (confirm("Vil du fjerne ruten og alle vejrpunkter?")) clearRoute();
         });
