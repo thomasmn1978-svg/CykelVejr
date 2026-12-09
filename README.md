@@ -2,6 +2,8 @@
 
 En enkelt HTML-side, der viser vejrudsigten langs en GPX-rute på de tidspunkter, du forventes at passere hvert punkt.
 
+Designet er bygget til både computer og smartphone: på mobil ligger alt i et ark nederst, som kan trækkes op og ned, og siden følger telefonens lyse eller mørke tema.
+
 ## Funktioner
 
 - **Upload eller træk en GPX-fil** ind på kortet (både `<trk>`-spor og `<rte>`-ruter understøttes).
@@ -25,5 +27,6 @@ En enkelt HTML-side, der viser vejrudsigten langs en GPX-rute på de tidspunkter
 ## Datakilder
 
 - Vejr: [MET Norway Locationforecast](https://api.met.no/) (YR)
-- Kort og stednavne: [OpenStreetMap](https://www.openstreetmap.org/) og Nominatim (max 1 opslag pr. sekund)
+- Kort: [OpenStreetMap](https://www.openstreetmap.org/)-data med kortstil fra [CARTO](https://carto.com/attributions)
+- Stednavne: Nominatim (max 1 opslag pr. sekund)
 - Biblioteker: Leaflet og flatpickr
