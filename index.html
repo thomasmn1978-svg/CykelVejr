@@ -96,7 +96,7 @@
         }
 
         @media (prefers-color-scheme: dark) {
-            .leaflet-tile-pane {
+            .osm-tiles .leaflet-tile {
                 filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.6);
             }
         }
@@ -928,10 +928,16 @@
         // OpenStreetMaps egne kortfliser kræver ingen API-nøgle. I mørkt tema gøres kortet mørkt med et CSS-filter.
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
+            className: "osm-tiles",
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         }).addTo(map);
 
         const routeLayer = L.layerGroup().addTo(map);
+        // Vindfarverne får deres egen rude og tegneflade over ruten, så de altid ligger øverst.
+        map.createPane("windPane");
+        map.getPane("windPane").style.zIndex = 450;
+        map.getPane("windPane").style.pointerEvents = "none";
+        const windRenderer = L.svg({ pane: "windPane" });
         const windLayer = L.layerGroup().addTo(map);
         const pointLayer = L.layerGroup().addTo(map);
 
@@ -1616,6 +1622,8 @@
                 if (runCoords.length > 1) {
                     L.polyline(runCoords, {
                         color: WIND_COLORS[runKind],
+                        pane: "windPane",
+                        renderer: windRenderer,
                         weight: 6,
                         opacity: 0.92,
                         interactive: false
