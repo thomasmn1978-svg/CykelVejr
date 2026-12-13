@@ -607,36 +607,6 @@
         .tip.warn { background: var(--warn-soft); }
         .tip.bad { background: var(--head-soft); }
 
-        /* Bedste starttid */
-        .best-starts { display: grid; gap: 8px; }
-        .best-starts:empty { display: none; }
-        .best-starts .bs-title { display: none; }
-        .best-start {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 14px;
-            background: var(--surface-2);
-            border: 1px solid transparent;
-        }
-        .best-start.current { border-color: var(--tail); background: var(--tail-soft); }
-        .best-start .bs-rank { font-size: 20px; }
-        .best-start .bs-body { flex: 1; min-width: 0; line-height: 1.3; }
-        .best-start .bs-body strong { font-size: 14.5px; }
-        .best-start .bs-body span { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
-        .best-start button {
-            flex: 0 0 auto;
-            min-height: 34px;
-            padding: 0 14px;
-            border-radius: 10px;
-            border: 0;
-            background: var(--accent);
-            color: var(--accent-ink);
-            font-weight: 700;
-            font-size: 13px;
-        }
-
         /* Højdeprofil */
         #elevationProfile .profile-head {
             display: flex;
@@ -867,7 +837,7 @@
                 </label>
                 <ul class="features">
                     <li><span>🌬️</span><span><b>Mod- og medvind</b> beregnet ud fra ruteretningen, vist i farver på kortet.</span></li>
-                    <li><span>⏱️</span><span><b>Bedste starttid</b> de næste 48 timer – mindst regn og modvind.</span></li>
+                    <li><span>⛰️</span><span><b>Højdeprofil</b> med dine vejrpunkter – tryk for at tilføje flere.</span></li>
                     <li><span>👕</span><span><b>Påklædning og lys</b> – forslag ud fra temperatur, regn og solnedgang.</span></li>
                 </ul>
             </section>
@@ -910,11 +880,6 @@
                     <div class="card" id="weatherCard" hidden>
                         <div class="card-title"><span>Vejret undervejs</span></div>
                         <div id="summary"></div>
-                    </div>
-
-                    <div class="card" id="bestCard" hidden>
-                        <div class="card-title"><span>Bedste starttid · 48 timer</span></div>
-                        <div class="best-starts" id="bestStarts"></div>
                     </div>
 
                     <div class="card" id="profileCard" hidden>
@@ -1004,8 +969,6 @@
             windShare: $("windShare"),
             weatherCard: $("weatherCard"),
             summary: $("summary"),
-            bestCard: $("bestCard"),
-            bestStarts: $("bestStarts"),
             profileCard: $("profileCard"),
             elevationProfile: $("elevationProfile"),
             pointCount: $("pointCount"),
@@ -1608,11 +1571,6 @@
             return { sunrise: fromJulian(jRise), sunset: fromJulian(jSet) };
         }
 
-        function isDark(time, lat, lon) {
-            const s = sunTimes(time, lat, lon);
-            return s ? (time < s.sunrise || time > s.sunset) : false;
-        }
-
         function daylightTip() {
             const start = parseDatoTid(els.startDate.value, els.startTime.value);
             const speed = getSpeed();
@@ -1702,7 +1660,7 @@
                 .join(" · ");
         }
 
-        // ---------- Bedste starttid ----------
+        // ---------- Datoer ----------
 
         const DAY_NAMES = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
         function dayLabel(date) {
@@ -1716,121 +1674,6 @@
             const name = DAY_NAMES[date.getDay()];
             return name.charAt(0).toUpperCase() + name.slice(1);
         }
-
-        // Prøver alle hele timer de næste 48 timer og finder de starttider med mindst regn,
-        // mindst modvind, mindst kulde og mest dagslys.
-        async function findBestStarts(runId) {
-            const box = document.getElementById("bestStarts");
-            const speed = getSpeed();
-            const pts = routeOrderedPoints();
-            if (!box || !speed || pts.length < 2 || polylineCoords.length < 2) return;
-
-            let series;
-            try {
-                series = await Promise.all(pts.map(p => getForecastData(p)));
-            } catch (e) {
-                return;
-            }
-            if (runId !== weatherRunId) return;
-
-            const bearings = pts.map(p => routeBearingAt(p.dist));
-            const [lat, lon] = polylineCoords[0];
-            const first = new Date();
-            first.setMinutes(0, 0, 0);
-            first.setTime(first.getTime() + 3600000);
-            const results = [];
-
-            for (let h = 0; h < 48; h++) {
-                const start = new Date(first.getTime() + h * 3600000);
-                let score = 0;
-                let maxRain = 0;
-                let maxProb = 0;
-                let along = 0;
-                let dark = 0;
-                let minT = Infinity;
-                let maxT = -Infinity;
-                let ok = true;
-                for (let i = 0; i < pts.length; i++) {
-                    const target = new Date(start.getTime() + pts[i].dist / speed * 3600000);
-                    const choice = chooseForecast(series[i], target);
-                    if (!choice.ts) { ok = false; break; }
-                    const w = extractWeather(choice.ts, target, series[i], pts[i], bearings[i]);
-                    const rainPerHour = w.rainPeriod === "6 t" ? w.rain / 6 : w.rain;
-                    const prob = w.rainProb ?? (rainPerHour > 0 ? 60 : 0);
-                    const pointAlong = w.effect ? w.effect.along : 0;
-                    const pointDark = isDark(target, lat, lon);
-                    score += rainPerHour * 4 + prob / 30;
-                    score += pointAlong > 0 ? pointAlong * 0.6 : pointAlong * 0.25;
-                    if (w.temp !== null && w.temp < 8) score += (8 - w.temp) * 0.25;
-                    if (pointDark) score += 3;
-                    maxRain = Math.max(maxRain, rainPerHour);
-                    maxProb = Math.max(maxProb, prob);
-                    along += pointAlong;
-                    dark += pointDark ? 1 : 0;
-                    if (w.temp !== null) {
-                        minT = Math.min(minT, w.temp);
-                        maxT = Math.max(maxT, w.temp);
-                    }
-                }
-                if (!ok) continue;
-                results.push({ start, score: score / pts.length, maxRain, maxProb, along: along / pts.length, dark, minT, maxT });
-            }
-
-            if (runId !== weatherRunId) return;
-            if (!results.length) {
-                box.innerHTML = "";
-                return;
-            }
-
-            const picks = [];
-            for (const r of [...results].sort((a, b) => a.score - b.score)) {
-                if (picks.every(p => Math.abs(p.start - r.start) >= 3 * 3600000)) picks.push(r);
-                if (picks.length === 3) break;
-            }
-
-            const current = parseDatoTid(els.startDate.value, els.startTime.value);
-            const medals = ["🥇", "🥈", "🥉"];
-            const rows = picks.map((r, i) => {
-                const desc = [];
-                desc.push(r.maxRain < 0.1 && r.maxProb < 30 ? "tørt" : `op til ${fmtNum(r.maxRain)} mm/t (${Math.round(r.maxProb)}%)`);
-                if (r.along > 1) desc.push("mest modvind");
-                else if (r.along < -1) desc.push("mest medvind");
-                else desc.push("neutral vind");
-                if (Number.isFinite(r.minT)) {
-                    desc.push(Math.round(r.minT) === Math.round(r.maxT)
-                        ? `${Math.round(r.minT)} °C`
-                        : `${Math.round(r.minT)}–${Math.round(r.maxT)} °C`);
-                }
-                if (r.dark) desc.push("🌙 delvist i mørke");
-                const isCurrent = current && Math.abs(current - r.start) < 30 * 60000;
-                return `
-                    <div class="best-start${isCurrent ? " current" : ""}">
-                        <span class="bs-rank">${medals[i]}</span>
-                        <div class="bs-body">
-                            <strong>${dayLabel(r.start)} kl. ${formatTime24(r.start)}</strong>
-                            <span>${desc.join(" · ")}</span>
-                        </div>
-                        ${isCurrent ? `<span title="Valgt">✅</span>` : `<button type="button" data-start="${r.start.toISOString()}">Vælg</button>`}
-                    </div>
-                `;
-            }).join("");
-            box.innerHTML = `<div class="bs-title">⏱️ Bedste starttid de næste 48 timer</div>${rows}`;
-        }
-
-        function applyStart(date) {
-            if (!datePicker || !timePicker) return;
-            datePicker.setDate(date, false);
-            timePicker.setDate(date, false);
-            updateAll();
-            setStatus(`Starttid sat til ${dayLabel(date).toLowerCase()} kl. ${formatTime24(date)}.`);
-        }
-
-        els.bestStarts.addEventListener("click", (event) => {
-            const btn = event.target.closest("button[data-start]");
-            if (!btn) return;
-            const date = new Date(btn.dataset.start);
-            if (!Number.isNaN(date.getTime())) applyStart(date);
-        });
 
         // ---------- Markører ----------
 
@@ -2274,7 +2117,6 @@
             updatePointMarkers();
             windShare = renderWindRoute();
             renderSummary();
-            findBestStarts(runId).then(() => { els.bestCard.hidden = !els.bestStarts.innerHTML.trim(); });
             if (errorCount > 0) {
                 setStatus(`Vejrdata kunne ikke hentes for ${errorCount} punkt${errorCount === 1 ? "" : "er"}. Tjek forbindelsen og tryk “Opdater vejr”.`);
             } else if (unavailableCount > 0) {
