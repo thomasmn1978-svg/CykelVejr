@@ -486,7 +486,7 @@
         .tabs-inner {
             grid-column: 1 / -1;
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             gap: 4px;
             padding: 4px;
             border-radius: 14px;
@@ -606,6 +606,123 @@
         .tip .ti { flex: 0 0 auto; font-size: 17px; line-height: 1.2; }
         .tip.warn { background: var(--warn-soft); }
         .tip.bad { background: var(--head-soft); }
+
+        /* Fartjustering */
+        .switch-row {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+            cursor: pointer;
+        }
+        .switch-row .sw-text { flex: 1; min-width: 0; line-height: 1.3; }
+        .switch-row .sw-text b { display: block; font-size: 14px; }
+        .switch-row .sw-text span { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+        .switch { position: relative; flex: 0 0 auto; width: 46px; height: 28px; }
+        .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+        .switch i {
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            background: var(--surface-3);
+            transition: background .2s ease;
+        }
+        .switch i::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,.25);
+            transition: transform .2s ease;
+        }
+        .switch input:checked + i { background: var(--accent); }
+        .switch input:checked + i::after { transform: translateX(18px); }
+        .switch input:focus-visible + i { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+        /* Tidslinje */
+        #timeline svg { display: block; width: 100%; height: auto; overflow: visible; }
+        #timeline .tl-grid { stroke: var(--line-strong); stroke-width: 1; }
+        #timeline .tl-temp { fill: none; stroke: #f97316; stroke-width: 2.4; stroke-linejoin: round; }
+        #timeline .tl-feels { fill: none; stroke: #f97316; stroke-width: 1.6; stroke-dasharray: 4 3; opacity: .55; }
+        #timeline .tl-dot { fill: var(--surface); stroke: #f97316; stroke-width: 2; }
+        #timeline .tl-rain { fill: var(--accent); opacity: .8; }
+        #timeline text { font-family: var(--font); font-size: 10px; fill: var(--muted); font-weight: 600; }
+        #timeline text.tl-tval { fill: var(--text); font-weight: 800; font-size: 11px; }
+        #timeline text.tl-rval { fill: var(--accent); font-weight: 700; font-size: 9.5px; }
+        #timeline text.tl-time { fill: var(--text-2); font-weight: 700; }
+        .tl-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+        .tl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .tl-legend i { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid #f97316; }
+        .tl-legend i.dash { border-top-style: dashed; opacity: .6; }
+        .tl-legend i.bar { width: 8px; height: 10px; border: 0; border-radius: 2px; background: var(--accent); }
+        .tl-legend i.strip { width: 16px; height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, #e5484d 0 33%, #e59a0b 33% 66%, #18a957 66%); }
+
+        /* Kortlegende for vind */
+        #mapLegend {
+            position: fixed;
+            z-index: 900;
+            left: calc(16px + 408px + 14px);
+            bottom: 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 12px;
+            max-width: min(460px, calc(100vw - 470px));
+            padding: 8px 12px;
+            border-radius: 14px;
+            background: color-mix(in srgb, var(--surface) 92%, transparent);
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-sm);
+            font-size: 12.5px;
+            font-weight: 650;
+            color: var(--text-2);
+        }
+        #mapLegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        #mapLegend i { width: 14px; height: 5px; border-radius: 3px; display: inline-block; }
+        #mapLegend .calm-note { flex-basis: 100%; color: var(--text); }
+
+        /* Gemte ruter */
+        .route-list { display: grid; gap: 8px; }
+        .route-list:empty { display: none; }
+        .route-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            cursor: pointer;
+            text-align: left;
+        }
+        .route-item:hover { border-color: var(--line-strong); }
+        .route-item.active { border-color: var(--accent); background: var(--accent-soft); }
+        .route-item .ri-icon {
+            flex: 0 0 auto;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: var(--surface-2);
+            font-size: 18px;
+        }
+        .route-item .ri-body { flex: 1; min-width: 0; }
+        .route-item .ri-body b { display: block; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .route-item .ri-body span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+        .route-item .ri-badge { font-size: 11.5px; font-weight: 800; color: var(--accent); }
+        .empty-routes { margin-top: 18px; text-align: left; }
+        .empty-routes h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+        .feels { font-size: 12px; color: var(--muted); font-weight: 650; margin-left: 2px; }
 
         /* Højdeprofil */
         #elevationProfile .profile-head {
@@ -784,6 +901,18 @@
 
             .setup { grid-template-columns: 1fr 0.8fr; }
             .setup .field.speed { grid-column: 1 / -1; }
+            #mapLegend {
+                left: 12px;
+                right: auto;
+                bottom: auto;
+                top: calc(12px + var(--safe-top));
+                max-width: calc(100vw - 90px);
+                font-size: 12px;
+                padding: 7px 10px;
+                transition: opacity .2s ease;
+            }
+            body.toast-on #mapLegend { opacity: 0; }
+            .tab { font-size: 13.5px; }
             .stepper button { width: 34px; height: 30px; }
             .field input { font-size: 16px; }
 
@@ -804,6 +933,7 @@
     </button>
 
     <div id="toast" role="status" aria-live="polite"></div>
+    <div id="mapLegend" hidden></div>
     <div id="drop-overlay" aria-hidden="true"><div>📁 Slip GPX-filen her</div></div>
 
     <aside id="panel" aria-label="CykelVejr">
@@ -817,6 +947,9 @@
                 </div>
                 <button class="icon-btn" id="refreshBtn" type="button" title="Opdater vejr" aria-label="Opdater vejr" hidden>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+                </button>
+                <button class="icon-btn" id="shareBtn" type="button" title="Del turen" aria-label="Del turen" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
                 </button>
                 <label class="icon-btn primary" for="gpx" title="Upload GPX-rute" aria-label="Upload GPX-rute">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
@@ -840,6 +973,10 @@
                     <li><span>⛰️</span><span><b>Højdeprofil</b> med dine vejrpunkter – tryk for at tilføje flere.</span></li>
                     <li><span>👕</span><span><b>Påklædning og lys</b> – forslag ud fra temperatur, regn og solnedgang.</span></li>
                 </ul>
+                <div class="empty-routes" id="emptyRoutes" hidden>
+                    <h3>Dine gemte ruter</h3>
+                    <div class="route-list" id="emptyRouteList"></div>
+                </div>
             </section>
 
             <section class="setup" aria-label="Turindstillinger">
@@ -859,13 +996,21 @@
                         <button type="button" id="speedUp" aria-label="Øg fart">+</button>
                     </div>
                 </div>
+                <label class="switch-row" for="adjustToggle">
+                    <span class="sw-text">
+                        <b>Bakker og vind påvirker farten</b>
+                        <span id="adjustHint">Farten er din fart på fladt uden vind</span>
+                    </span>
+                    <span class="switch"><input type="checkbox" id="adjustToggle" checked /><i></i></span>
+                </label>
             </section>
 
             <div id="routeContent" hidden>
                 <nav class="tabs" role="tablist" aria-label="Visning">
                     <div class="tabs-inner">
                         <button class="tab" id="tabOverviewBtn" role="tab" type="button" aria-selected="true" aria-controls="tabOverview">Oversigt</button>
-                        <button class="tab" id="tabPointsBtn" role="tab" type="button" aria-selected="false" aria-controls="tabPoints">Vejrpunkter <span class="count" id="pointCount">0</span></button>
+                        <button class="tab" id="tabPointsBtn" role="tab" type="button" aria-selected="false" aria-controls="tabPoints">Punkter <span class="count" id="pointCount">0</span></button>
+                        <button class="tab" id="tabRoutesBtn" role="tab" type="button" aria-selected="false" aria-controls="tabRoutes">Ruter</button>
                     </div>
                 </nav>
 
@@ -875,6 +1020,11 @@
                     <div class="card" id="windCard" hidden>
                         <div class="card-title"><span>Vind på ruten</span></div>
                         <div id="windShare"></div>
+                    </div>
+
+                    <div class="card" id="timelineCard" hidden>
+                        <div class="card-title"><span>Tidslinje</span></div>
+                        <div id="timeline"></div>
                     </div>
 
                     <div class="card" id="weatherCard" hidden>
@@ -896,7 +1046,7 @@
                             </button>
                             <button class="btn ghost danger" id="clearRouteBtn" type="button">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
-                                Ryd rute
+                                Luk rute
                             </button>
                         </div>
                         <p class="hint">Tryk på ruten på kortet for at tilføje dine egne vejrpunkter.</p>
@@ -906,6 +1056,11 @@
                 <section id="tabPoints" role="tabpanel" aria-labelledby="tabPointsBtn" hidden>
                     <div class="points" id="list"></div>
                     <p class="hint">Tryk på et punkt for at se det på kortet. Tryk på ruten for at tilføje flere.</p>
+                </section>
+
+                <section id="tabRoutes" role="tabpanel" aria-labelledby="tabRoutesBtn" hidden>
+                    <div class="route-list" id="routeList"></div>
+                    <p class="hint">Alle ruter du uploader, gemmes her i browseren sammen med dine vejrpunkter. Tryk på en rute for at åbne den.</p>
                 </section>
             </div>
         </div>
@@ -917,6 +1072,8 @@
     <script>
         const MET_USER_AGENT = "GPXRouteWeather/1.0 thomasmn1978";
         const STORAGE_KEY = "cykelvejr:v1";
+        const LIBRARY_KEY = "cykelvejr:routes";
+        const MAX_SAVED_ROUTES = 20;
         const WEATHER_CONCURRENCY = 4;
         const WIND_COLORS = { head: "#e5484d", tail: "#18a957", cross: "#e59a0b", calm: "#94a3b8" };
         const MOBILE_QUERY = window.matchMedia("(max-width: 760px)");
@@ -946,7 +1103,10 @@
         let datePicker = null;
         let timePicker = null;
         let routeName = null;
-        let currentGpx = null;
+        let routeId = null;
+        let routeGrades = null;
+        let timeModel = null;
+        let segmentWindCache = null;
         let weatherCache = new Map();
         let weatherRunId = 0;
 
@@ -983,7 +1143,18 @@
             tabPointsBtn: $("tabPointsBtn"),
             tabOverview: $("tabOverview"),
             tabPoints: $("tabPoints"),
-            dropOverlay: $("drop-overlay")
+            dropOverlay: $("drop-overlay"),
+            shareBtn: $("shareBtn"),
+            adjustToggle: $("adjustToggle"),
+            adjustHint: $("adjustHint"),
+            timelineCard: $("timelineCard"),
+            timeline: $("timeline"),
+            mapLegend: $("mapLegend"),
+            tabRoutesBtn: $("tabRoutesBtn"),
+            tabRoutes: $("tabRoutes"),
+            routeList: $("routeList"),
+            emptyRoutes: $("emptyRoutes"),
+            emptyRouteList: $("emptyRouteList")
         };
 
         const ICONS = {
@@ -998,8 +1169,12 @@
             if (!text) return;
             els.toast.textContent = text;
             els.toast.classList.add("show");
+            document.body.classList.add("toast-on");
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => els.toast.classList.remove("show"), duration);
+            toastTimer = setTimeout(() => {
+                els.toast.classList.remove("show");
+                document.body.classList.remove("toast-on");
+            }, duration);
         }
 
         // ---------- Hjælpere ----------
@@ -1063,17 +1238,135 @@
         // ---------- Gemt tilstand ----------
 
         function saveState() {
-            const userPoints = pointCollection
-                .filter(p => p.type === "user")
-                .map(({ lat, lon, name, dist }) => ({ lat, lon, name, dist }));
-            const state = { speed: els.speed.value, gpx: currentGpx, points: userPoints };
+            const state = { speed: els.speed.value, adjust: els.adjustToggle.checked, routeId };
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) { /* lager ikke tilgængeligt */ }
+            storeCurrentRoute();
+        }
+
+        // ---------- Gemte ruter ----------
+
+        function loadLibrary() {
+            try {
+                const list = JSON.parse(localStorage.getItem(LIBRARY_KEY));
+                return Array.isArray(list) ? list : [];
             } catch (e) {
-                // Meget store GPX-filer kan overskride browserens lagerplads – gem så kun farten.
+                return [];
+            }
+        }
+
+        // Gemmer de nyeste ruter; er lageret fuldt, droppes de ældste.
+        function writeLibrary(list) {
+            let sorted = list.slice().sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0)).slice(0, MAX_SAVED_ROUTES);
+            while (sorted.length) {
                 try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ speed: state.speed }));
-                } catch (e2) { /* lager ikke tilgængeligt */ }
+                    localStorage.setItem(LIBRARY_KEY, JSON.stringify(sorted));
+                    return true;
+                } catch (e) {
+                    if (sorted.length === 1) break;
+                    sorted = sorted.slice(0, -1);
+                }
+            }
+            return false;
+        }
+
+        function routeFingerprint(coords) {
+            const a = coords[0];
+            const b = coords[coords.length - 1];
+            return `${a[0].toFixed(4)},${a[1].toFixed(4)}|${b[0].toFixed(4)},${b[1].toFixed(4)}|${coords.length}`;
+        }
+
+        function storeCurrentRoute() {
+            if (!routeId || polylineCoords.length < 2) return;
+            const lib = loadLibrary();
+            let entry = lib.find(r => r.id === routeId);
+            if (!entry) {
+                entry = {
+                    id: routeId,
+                    fp: routeFingerprint(polylineCoords),
+                    coords: polylineCoords.map(([la, lo]) => [Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5]),
+                    eles: routeEles.some(e => e !== null) ? routeEles.map(e => e === null ? null : Math.round(e)) : null,
+                    createdAt: Date.now()
+                };
+                lib.push(entry);
+            }
+            entry.name = routeName || "Rute";
+            entry.km = totalDist;
+            entry.gain = elevation ? Math.round(elevation.gain) : null;
+            entry.points = pointCollection
+                .filter(p => p.type === "user")
+                .map(({ lat, lon, name, dist }) => ({ lat, lon, name, dist }));
+            entry.usedAt = Date.now();
+            writeLibrary(lib);
+            renderRouteLibrary();
+        }
+
+        function deleteSavedRoute(id) {
+            const lib = loadLibrary().filter(r => r.id !== id);
+            writeLibrary(lib);
+            renderRouteLibrary();
+        }
+
+        function formatSavedDate(ms) {
+            const d = new Date(ms);
+            const months = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+            return `${d.getDate()}. ${months[d.getMonth()]}`;
+        }
+
+        function routeItemsHtml(lib) {
+            return lib
+                .slice()
+                .sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0))
+                .map(r => `
+                    <div class="route-item${r.id === routeId ? " active" : ""}" role="button" tabindex="0" data-open-route="${escapeHtml(r.id)}">
+                        <span class="ri-icon">🚴</span>
+                        <span class="ri-body">
+                            <b>${escapeHtml(r.name || "Rute")}</b>
+                            <span>${fmtNum(r.km || 0, 0)} km${r.gain ? ` · ${r.gain} hm` : ""}${r.points?.length ? ` · ${r.points.length} punkt${r.points.length === 1 ? "" : "er"}` : ""} · ${formatSavedDate(r.usedAt || r.createdAt || Date.now())}</span>
+                        </span>
+                        ${r.id === routeId ? `<span class="ri-badge">Aktiv</span>` : ""}
+                        <button class="pt-del" type="button" data-delete-route="${escapeHtml(r.id)}" title="Slet rute" aria-label="Slet rute">${ICONS.trash}</button>
+                    </div>
+                `).join("");
+        }
+
+        function renderRouteLibrary() {
+            const lib = loadLibrary();
+            const html = routeItemsHtml(lib);
+            els.routeList.innerHTML = html || `<p class="hint">Ingen gemte ruter endnu.</p>`;
+            els.emptyRouteList.innerHTML = html;
+            els.emptyRoutes.hidden = !lib.length;
+        }
+
+        function handleRouteListClick(event) {
+            const del = event.target.closest("[data-delete-route]");
+            if (del) {
+                event.stopPropagation();
+                const id = del.dataset.deleteRoute;
+                const entry = loadLibrary().find(r => r.id === id);
+                if (!entry || !confirm(`Slet “${entry.name || "Rute"}” fra dine gemte ruter?`)) return;
+                if (id === routeId) clearRoute();
+                deleteSavedRoute(id);
+                return;
+            }
+            const open = event.target.closest("[data-open-route]");
+            if (!open) return;
+            const entry = loadLibrary().find(r => r.id === open.dataset.openRoute);
+            if (entry) openSavedRoute(entry);
+        }
+
+        function openSavedRoute(entry) {
+            if (!entry?.coords?.length) return;
+            const ok = loadRouteData(
+                { coords: entry.coords, eles: entry.eles || entry.coords.map(() => null), name: entry.name },
+                { id: entry.id, points: entry.points }
+            );
+            if (ok) {
+                selectTab("overview");
+                setStatus(`“${entry.name || "Rute"}” er åbnet.`);
+                setSheet("half");
+                setTimeout(fitRouteInVisibleArea, 330);
             }
         }
 
@@ -1497,6 +1790,16 @@
             return bestDelta <= 3 * 60 * 60 * 1000 ? best : null;
         }
 
+        // Følt temperatur (vindafkøling) ud fra luftens fart mod rytteren: egen fart + modvind.
+        function feelsLike(temp, airKmh) {
+            if (temp === null) return null;
+            if (temp > 15) return temp;
+            const v = Math.max(5, airKmh);
+            const f = Math.pow(v, 0.16);
+            const wc = 13.12 + 0.6215 * temp - 11.37 * f + 0.3965 * temp * f;
+            return Math.min(temp, wc);
+        }
+
         function extractWeather(ts, target, timeseries, p, bearing = routeBearingAt(p.dist)) {
             const instant = ts.data.instant.details;
             const hasHour = !!ts.data.next_1_hours;
@@ -1504,40 +1807,145 @@
             const wind = getNumberOrNull(instant.wind_speed);
             const windFrom = getNumberOrNull(instant.wind_from_direction);
             const gust = getNumberOrNull(instant.wind_speed_of_gust) ?? findNearestGust(timeseries, target);
+            const temp = getNumberOrNull(instant.air_temperature);
+            const effect = windEffect(windFrom, bearing, wind);
+            const rider = riderSpeedAt(p.dist) ?? 0;
             return {
                 symbol: forecastSymbol(ts),
-                temp: getNumberOrNull(instant.air_temperature),
+                temp,
+                feels: feelsLike(temp, rider + (effect ? effect.along * 3.6 : 0)),
                 rain: getNumberOrNull(next.precipitation_amount) ?? 0,
                 rainProb: getNumberOrNull(next.probability_of_precipitation),
                 rainPeriod: hasHour ? "1 t" : "6 t",
                 wind,
                 gust,
                 windFrom,
-                effect: windEffect(windFrom, bearing, wind),
+                effect,
                 forecastTime: new Date(ts.time),
                 passage: target
             };
         }
 
-        function clothingTip(minTemp, maxRain, maxProb, maxWind) {
+        // Påklædning ud fra den følte temperatur, som tager højde for fartvind og modvind.
+        function clothingTip(minFeels, maxRain, maxProb, maxWind) {
             const parts = [];
-            // Vindafkøling ved cykelfart gør det koldere end termometeret viser.
-            if (minTemp < 3) parts.push("vinterjakke, lange bukser, tykke handsker, overtrækssko og hue under hjelmen");
-            else if (minTemp < 8) parts.push("termotrøje, lange bukser eller benvarmere, handsker og overtrækssko");
-            else if (minTemp < 13) parts.push("knævarmere, armvarmere og vindvest");
-            else if (minTemp < 18) parts.push("kort tøj med armvarmere eller vindvest i baglommen");
+            if (minFeels < -2) parts.push("vinterjakke, lange bukser, tykke handsker, overtrækssko og hue under hjelmen");
+            else if (minFeels < 3) parts.push("termotrøje, lange bukser eller benvarmere, handsker og overtrækssko");
+            else if (minFeels < 8) parts.push("knævarmere, armvarmere, vindvest og tynde handsker");
+            else if (minFeels < 13) parts.push("kort tøj med armvarmere og vindvest");
             else parts.push("kort tøj – husk solcreme og ekstra væske");
             if (maxRain >= 0.5 || (maxProb !== null && maxProb >= 50)) parts.push("regnjakke");
             else if (maxRain > 0 || (maxProb !== null && maxProb >= 25)) parts.push("en let vindjakke i lommen");
             if (maxWind >= 10) parts.push("pas på i sidevinden – overvej lavere fælge");
-            return `👕 Påklædning: ${parts.join(", ")}.`;
+            return `👕 Føles som ned til ${fmtNum(minFeels, 0)}°: ${parts.join(", ")}.`;
+        }
+
+        // ---------- Tidsmodel: fart påvirket af bakker og vind ----------
+
+        function filledEles() {
+            if (!routeEles.some(e => e !== null)) return null;
+            const out = routeEles.slice();
+            let last = null;
+            for (let i = 0; i < out.length; i++) {
+                if (out[i] === null) out[i] = last; else last = out[i];
+            }
+            let nextVal = null;
+            for (let i = out.length - 1; i >= 0; i--) {
+                if (out[i] === null) out[i] = nextVal; else nextVal = out[i];
+            }
+            return out;
+        }
+
+        // Stigning pr. rutestykke, udglattet over ca. 300 m.
+        function computeGrades() {
+            const n = polylineCoords.length;
+            const grades = new Float32Array(Math.max(0, n - 1));
+            const e = filledEles();
+            if (!e) return grades;
+            let lo = 0;
+            let hi = 0;
+            for (let i = 0; i < n - 1; i++) {
+                const km = (cumulativeKm[i] + cumulativeKm[i + 1]) / 2;
+                while (lo < i && cumulativeKm[lo] < km - 0.15) lo++;
+                if (hi < i + 1) hi = i + 1;
+                while (hi < n - 1 && cumulativeKm[hi] < km + 0.15) hi++;
+                const meters = (cumulativeKm[hi] - cumulativeKm[lo]) * 1000;
+                grades[i] = meters > 20 ? Math.max(-0.25, Math.min(0.25, (e[hi] - e[lo]) / meters)) : 0;
+            }
+            return grades;
+        }
+
+        // Enkel model: stigninger og modvind koster fart, nedkørsler og medvind giver lidt fart.
+        function segmentSpeed(v0, grade, along) {
+            let factor = 1;
+            if (grade > 0) factor = 1 / (1 + 9 * grade);          // 5 % ≈ 0,69 · 10 % ≈ 0,53
+            else factor = Math.min(1.45, 1 - 6 * grade);          // -3 % ≈ 1,18
+            let v = v0 * factor;
+            v -= along > 0 ? 1.5 * along : 0.9 * along;            // m/s modvind → km/t
+            return Math.max(6, Math.min(v, v0 * 1.9));
+        }
+
+        function buildTimeModel(useWind) {
+            const v0 = getSpeed();
+            const n = polylineCoords.length;
+            if (!v0 || n < 2) return null;
+            const adjust = els.adjustToggle.checked;
+            const wind = adjust && useWind ? segmentWind() : null;
+            const cumH = new Float64Array(n);
+            const speeds = new Float32Array(n - 1);
+            for (let i = 0; i < n - 1; i++) {
+                const v = adjust ? segmentSpeed(v0, routeGrades ? routeGrades[i] : 0, wind ? wind.along[i] : 0) : v0;
+                speeds[i] = v;
+                cumH[i + 1] = cumH[i] + (cumulativeKm[i + 1] - cumulativeKm[i]) / v;
+            }
+            return { cumH, speeds, totalH: cumH[n - 1], adjusted: adjust, withWind: !!wind };
+        }
+
+        function segmentIndexAt(km) {
+            let lo = 0;
+            let hi = cumulativeKm.length - 1;
+            while (hi - lo > 1) {
+                const mid = (lo + hi) >> 1;
+                if (cumulativeKm[mid] <= km) lo = mid; else hi = mid;
+            }
+            return lo;
+        }
+
+        function hoursAtKm(km) {
+            const v0 = getSpeed();
+            if (!v0) return null;
+            if (!timeModel || cumulativeKm.length < 2) return km / v0;
+            const i = segmentIndexAt(km);
+            const segKm = cumulativeKm[i + 1] - cumulativeKm[i];
+            const ratio = segKm > 0 ? (km - cumulativeKm[i]) / segKm : 0;
+            return timeModel.cumH[i] + ratio * (timeModel.cumH[i + 1] - timeModel.cumH[i]);
+        }
+
+        function totalHours() {
+            const v0 = getSpeed();
+            if (!v0 || !totalDist) return null;
+            return timeModel ? timeModel.totalH : totalDist / v0;
+        }
+
+        function riderSpeedAt(km) {
+            const v0 = getSpeed();
+            if (!timeModel || cumulativeKm.length < 2) return v0;
+            return timeModel.speeds[Math.min(timeModel.speeds.length - 1, segmentIndexAt(km))];
         }
 
         function pointPassageTime(p) {
             const start = parseDatoTid(els.startDate.value, els.startTime.value);
-            const speed = getSpeed();
-            if (!start || !speed) return null;
-            return new Date(start.getTime() + (p.dist / speed * 3600000));
+            const hours = hoursAtKm(p.dist);
+            if (!start || hours === null) return null;
+            return new Date(start.getTime() + hours * 3600000);
+        }
+
+        function updatePassageLabels() {
+            pointCollection.forEach(p => {
+                const el = document.getElementById(`time-${p.id}`);
+                const t = pointPassageTime(p);
+                if (el && t) el.textContent = formatTime24(t);
+            });
         }
 
         // ---------- Sol og dagslys ----------
@@ -1573,9 +1981,9 @@
 
         function daylightTip() {
             const start = parseDatoTid(els.startDate.value, els.startTime.value);
-            const speed = getSpeed();
-            if (!start || !speed || polylineCoords.length < 2) return null;
-            const end = new Date(start.getTime() + totalDist / speed * 3600000);
+            const hours = totalHours();
+            if (!start || hours === null || polylineCoords.length < 2) return null;
+            const end = new Date(start.getTime() + hours * 3600000);
             const [lat, lon] = polylineCoords[0];
             const sStart = sunTimes(start, lat, lon);
             const sEnd = sunTimes(end, lat, lon);
@@ -1600,29 +2008,16 @@
 
         // Farver hvert stykke af ruten efter vinden ved det nærmeste vejrpunkt og den lokale kørselsretning.
         // Returnerer antal km med mod-, med-, side- og ingen vind.
-        function renderWindRoute() {
-            windLayer.clearLayers();
+        // Vind pr. rutestykke ud fra nærmeste vejrpunkt og den lokale kørselsretning.
+        function segmentWind() {
             const wp = routeOrderedPoints().filter(p => p.weather && p.weather.wind !== null && p.weather.windFrom !== null);
             const n = polylineCoords.length;
             if (!wp.length || n < 2) return null;
-
-            const kmByKind = { head: 0, tail: 0, cross: 0, calm: 0 };
+            const kinds = new Array(n - 1);
+            const along = new Float32Array(n - 1);
             let lo = 0;
             let hi = 0;
             let k = 0;
-            let runKind = null;
-            let runCoords = [];
-            const flush = () => {
-                if (runCoords.length > 1) {
-                    L.polyline(runCoords, {
-                        color: WIND_COLORS[runKind],
-                        weight: 6,
-                        opacity: 0.92,
-                        interactive: false
-                    }).addTo(windLayer);
-                }
-            };
-
             for (let i = 0; i < n - 1; i++) {
                 const km = (cumulativeKm[i] + cumulativeKm[i + 1]) / 2;
                 while (lo < i && cumulativeKm[lo] < km - 0.5) lo++;
@@ -1635,9 +2030,36 @@
                     : routeBearing(a, b);
                 while (k < wp.length - 1 && Math.abs(wp[k + 1].dist - km) <= Math.abs(wp[k].dist - km)) k++;
                 const w = wp[k].weather;
-                const kind = windEffect(w.windFrom, bearing, w.wind)?.kind || "calm";
-                kmByKind[kind] += cumulativeKm[i + 1] - cumulativeKm[i];
+                const effect = windEffect(w.windFrom, bearing, w.wind);
+                kinds[i] = effect?.kind || "calm";
+                along[i] = effect ? effect.along : 0;
+            }
+            return { kinds, along };
+        }
 
+        // Farver ruten efter vinden og returnerer antal km med mod-, med-, side- og ingen vind.
+        function renderWindRoute() {
+            windLayer.clearLayers();
+            const seg = segmentWind();
+            segmentWindCache = seg;
+            if (!seg) return null;
+            const n = polylineCoords.length;
+            const kmByKind = { head: 0, tail: 0, cross: 0, calm: 0 };
+            let runKind = null;
+            let runCoords = [];
+            const flush = () => {
+                if (runCoords.length > 1) {
+                    L.polyline(runCoords, {
+                        color: WIND_COLORS[runKind],
+                        weight: 6,
+                        opacity: 0.92,
+                        interactive: false
+                    }).addTo(windLayer);
+                }
+            };
+            for (let i = 0; i < n - 1; i++) {
+                const kind = seg.kinds[i];
+                kmByKind[kind] += cumulativeKm[i + 1] - cumulativeKm[i];
                 if (kind !== runKind) {
                     flush();
                     runKind = kind;
@@ -1702,7 +2124,7 @@
                 : "";
             return `
                 <div class="wx">
-                    <span class="temp"><span class="sym">${w.symbol}</span>${fmtNum(w.temp, 0)}°</span>
+                    <span class="temp"><span class="sym">${w.symbol}</span>${fmtNum(w.temp, 0)}°${w.feels !== null && w.temp !== null && Math.round(w.feels) < Math.round(w.temp) ? `<span class="feels">føles ${fmtNum(w.feels, 0)}°</span>` : ""}</span>
                     <span class="item">💧 ${fmtNum(w.rain)} mm${prob}${period}</span>
                     <span class="item">${arrow} ${fmtNum(w.wind, 0)}${gust} m/s${dir}</span>
                     ${effect}
@@ -1745,7 +2167,10 @@
                 .filter(([k]) => windShare[k] / total >= 0.005)
                 .map(([k, label]) => `<span><i style="background:${WIND_COLORS[k]}"></i>${label} <em>${Math.round(windShare[k] / total * 100)}% · ${fmtNum(windShare[k], 0)} km</em></span>`)
                 .join("");
-            els.windShare.innerHTML = `<div class="windbar">${bar}</div><div class="wind-legend">${legend}</div>`;
+            const calmNote = windShare.calm / total >= 0.6
+                ? `<div class="tip" style="margin-top: 10px;"><span class="ti">😌</span><span>Næsten vindstille på ruten (under 1,5 m/s), derfor er ruten grå på kortet.</span></div>`
+                : "";
+            els.windShare.innerHTML = `<div class="windbar">${bar}</div><div class="wind-legend">${legend}</div>${calmNote}`;
             els.windCard.hidden = false;
         }
 
@@ -1753,6 +2178,8 @@
             const points = routeOrderedPoints().filter(p => p.weather);
             renderWindShare();
             renderGlance(points);
+            renderMapLegend();
+            renderTimeline(points);
             if (!points.length) {
                 els.weatherCard.hidden = true;
                 els.summary.innerHTML = "";
@@ -1762,6 +2189,8 @@
             const temps = ws.map(w => w.temp).filter(t => t !== null);
             const minTemp = temps.length ? Math.min(...temps) : null;
             const maxTemp = temps.length ? Math.max(...temps) : null;
+            const feels = ws.map(w => w.feels).filter(t => t !== null);
+            const minFeels = feels.length ? Math.min(...feels) : minTemp;
             const maxRain = Math.max(...ws.map(w => w.rain || 0));
             const probs = ws.map(w => w.rainProb).filter(v => v !== null);
             const maxProb = probs.length ? Math.max(...probs) : null;
@@ -1778,7 +2207,7 @@
 
             let html = `
                 <div class="stats">
-                    <div class="stat"><small>Temperatur</small><strong>${tempText}</strong></div>
+                    <div class="stat"><small>Temperatur</small><strong>${tempText}</strong>${minFeels !== null && minTemp !== null && Math.round(minFeels) < Math.round(minTemp) ? `<em>føles ${fmtNum(minFeels, 0)}°</em>` : ""}</div>
                     <div class="stat"><small>Mest regn pr. time</small><strong>${fmtNum(maxRain)} mm</strong>${maxProb === null ? "" : `<em>${Math.round(maxProb)}%</em>`}</div>
                     <div class="stat"><small>Middelvind</small><strong>${fmtNum(maxWind, 0)} m/s</strong><em>maks</em></div>
                     <div class="stat"><small>Vindstød</small><strong>${maxGust === null ? "–" : `${fmtNum(maxGust, 0)} m/s`}</strong></div>
@@ -1789,7 +2218,7 @@
                 html += tipHtml("🌬️", `Hårdest modvind ved <b>${escapeHtml(pointTitle(worst))}</b> (km ${fmtNum(worst.dist, 0)}): ${escapeHtml(worst.weather.effect.detail)}.`, "bad");
             }
             if (minTemp !== null) {
-                const c = splitIcon(clothingTip(minTemp, maxRain, maxProb, maxWind));
+                const c = splitIcon(clothingTip(minFeels, maxRain, maxProb, maxWind));
                 html += tipHtml(c.icon, escapeHtml(c.text));
             }
             const light = daylightTip();
@@ -1823,11 +2252,320 @@
                 const total = windShare.head + windShare.tail + windShare.cross + windShare.calm;
                 const top = ["head", "tail", "cross"].sort((a, b) => windShare[b] - windShare[a])[0];
                 const labels = { head: "modvind", tail: "medvind", cross: "sidevind" };
-                if (total && windShare[top] > 0) {
+                if (total && windShare.calm / total >= 0.6) {
+                    chips.push(`<span>😌 Vindstille</span>`);
+                } else if (total && windShare[top] > 0) {
                     chips.push(`<span class="g-${top}">${Math.round(windShare[top] / total * 100)}% ${labels[top]}</span>`);
                 }
             }
             els.glance.innerHTML = chips.join("");
+        }
+
+
+        // ---------- Tidslinje ----------
+
+        function renderTimeline(points) {
+            if (points.length < 2 || !totalDist) {
+                els.timelineCard.hidden = true;
+                els.timeline.innerHTML = "";
+                return;
+            }
+            const W = 340;
+            const H = 172;
+            const padX = 14;
+            const x = (km) => padX + km / totalDist * (W - 2 * padX);
+            const ws = points.map(p => p.weather);
+            const temps = ws.flatMap(w => [w.temp, w.feels]).filter(v => v !== null);
+            let tMin = Math.min(...temps);
+            let tMax = Math.max(...temps);
+            if (tMax - tMin < 4) { const mid = (tMax + tMin) / 2; tMin = mid - 2; tMax = mid + 2; }
+            const tTop = 22;
+            const tBottom = 72;
+            const yT = (t) => tBottom - (t - tMin) / (tMax - tMin) * (tBottom - tTop);
+            const rainBase = 116;
+            const rainMaxH = 30;
+            const rainScale = Math.max(1, ...ws.map(w => w.rainPeriod === "6 t" ? w.rain / 6 : w.rain));
+
+            const tempPts = points.filter(p => p.weather.temp !== null);
+            const line = tempPts.map(p => `${x(p.dist).toFixed(1)},${yT(p.weather.temp).toFixed(1)}`).join(" ");
+            const feelsPts = points.filter(p => p.weather.feels !== null);
+            const feelsLine = feelsPts.map(p => `${x(p.dist).toFixed(1)},${yT(p.weather.feels).toFixed(1)}`).join(" ");
+
+            let svg = `<line class="tl-grid" x1="${padX}" x2="${W - padX}" y1="${rainBase}" y2="${rainBase}" />`;
+            if (feelsPts.length > 1) svg += `<polyline class="tl-feels" points="${feelsLine}" />`;
+            if (tempPts.length > 1) svg += `<polyline class="tl-temp" points="${line}" />`;
+
+            // Vindbånd langs hele ruten.
+            if (segmentWindCache) {
+                let runKind = null;
+                let runStart = 0;
+                const n = polylineCoords.length;
+                const flush = (endKm) => {
+                    if (runKind === null) return;
+                    svg += `<rect x="${x(runStart).toFixed(1)}" y="124" width="${Math.max(0.5, x(endKm) - x(runStart)).toFixed(1)}" height="7" rx="2" fill="${WIND_COLORS[runKind]}" />`;
+                };
+                for (let i = 0; i < n - 1; i++) {
+                    const kind = segmentWindCache.kinds[i];
+                    if (kind !== runKind) {
+                        flush(cumulativeKm[i]);
+                        runKind = kind;
+                        runStart = cumulativeKm[i];
+                    }
+                }
+                flush(totalDist);
+            }
+
+            let lastLabelX = -Infinity;
+            points.forEach((p, idx) => {
+                const w = p.weather;
+                const px = x(p.dist);
+                const rainH = (w.rainPeriod === "6 t" ? w.rain / 6 : w.rain);
+                if (rainH > 0) {
+                    const h = Math.max(2, rainH / rainScale * rainMaxH);
+                    svg += `<rect class="tl-rain" x="${(px - 4).toFixed(1)}" y="${(rainBase - h).toFixed(1)}" width="8" height="${h.toFixed(1)}" rx="2" />`;
+                }
+                if (w.temp !== null) svg += `<circle class="tl-dot" cx="${px.toFixed(1)}" cy="${yT(w.temp).toFixed(1)}" r="3.5" />`;
+                const isEdge = idx === 0 || idx === points.length - 1;
+                if (px - lastLabelX >= 30 || isEdge) {
+                    if (isEdge && px - lastLabelX < 30 && idx !== 0) return;
+                    lastLabelX = px;
+                    const anchor = idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle";
+                    const lx = idx === 0 ? px - 4 : idx === points.length - 1 ? px + 4 : px;
+                    if (w.temp !== null) svg += `<text class="tl-tval" x="${lx.toFixed(1)}" y="${(yT(w.temp) - 8).toFixed(1)}" text-anchor="${anchor}">${fmtNum(w.temp, 0)}°</text>`;
+                    if (rainH >= 0.1) {
+                        const h = Math.max(2, rainH / rainScale * rainMaxH);
+                        svg += `<text class="tl-rval" x="${lx.toFixed(1)}" y="${(rainBase - h - 3).toFixed(1)}" text-anchor="${anchor}">${fmtNum(rainH)}</text>`;
+                    }
+                    svg += `<text class="tl-time" x="${lx.toFixed(1)}" y="150" text-anchor="${anchor}">${formatTime24(w.passage)}</text>`;
+                    svg += `<text x="${lx.toFixed(1)}" y="164" text-anchor="${anchor}">${fmtNum(p.dist, 0)} km</text>`;
+                }
+            });
+
+            const hint = points.length <= 2 ? `<p class="hint">Tilføj flere vejrpunkter (fx “Auto-punkter”) for en mere detaljeret tidslinje.</p>` : "";
+            els.timeline.innerHTML = `
+                <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatur, regn og vind langs ruten">${svg}</svg>
+                <div class="tl-legend">
+                    <span><i></i>Temperatur</span>
+                    <span><i class="dash"></i>Føles som</span>
+                    <span><i class="bar"></i>Regn mm/t</span>
+                    <span><i class="strip"></i>Vind</span>
+                </div>
+                ${hint}
+            `;
+            els.timelineCard.hidden = false;
+        }
+
+        // ---------- Kortlegende ----------
+
+        function renderMapLegend() {
+            if (!windShare) {
+                els.mapLegend.hidden = true;
+                return;
+            }
+            const total = windShare.head + windShare.tail + windShare.cross + windShare.calm;
+            if (!total) {
+                els.mapLegend.hidden = true;
+                return;
+            }
+            const items = [["head", "Mod"], ["tail", "Med"], ["cross", "Side"], ["calm", "Stille"]]
+                .map(([k, label]) => `<span><i style="background:${WIND_COLORS[k]}"></i>${label}</span>`)
+                .join("");
+            const calm = windShare.calm / total >= 0.6
+                ? `<span class="calm-note">😌 Næsten vindstille – derfor er ruten grå</span>`
+                : "";
+            els.mapLegend.innerHTML = items + calm;
+            els.mapLegend.hidden = false;
+        }
+
+        // ---------- Deling ----------
+
+        // Douglas–Peucker på en flad projektion (meter), så delelinket holdes kort.
+        function simplifyIndices(coords, tolerance) {
+            const n = coords.length;
+            if (n <= 2) return coords.map((_, i) => i);
+            const lat0 = coords[0][0] * Math.PI / 180;
+            const mx = (c) => c[1] * 111320 * Math.cos(lat0);
+            const my = (c) => c[0] * 110540;
+            const keep = new Uint8Array(n);
+            keep[0] = 1;
+            keep[n - 1] = 1;
+            const stack = [[0, n - 1]];
+            while (stack.length) {
+                const [a, b] = stack.pop();
+                const ax = mx(coords[a]); const ay = my(coords[a]);
+                const bx = mx(coords[b]); const by = my(coords[b]);
+                const dx = bx - ax; const dy = by - ay;
+                const len2 = dx * dx + dy * dy;
+                let maxD = -1;
+                let idx = -1;
+                for (let i = a + 1; i < b; i++) {
+                    const px = mx(coords[i]) - ax;
+                    const py = my(coords[i]) - ay;
+                    let d;
+                    if (len2 === 0) d = Math.hypot(px, py);
+                    else {
+                        const t = Math.max(0, Math.min(1, (px * dx + py * dy) / len2));
+                        d = Math.hypot(px - t * dx, py - t * dy);
+                    }
+                    if (d > maxD) { maxD = d; idx = i; }
+                }
+                if (maxD > tolerance && idx > 0) {
+                    keep[idx] = 1;
+                    stack.push([a, idx], [idx, b]);
+                }
+            }
+            const out = [];
+            for (let i = 0; i < n; i++) if (keep[i]) out.push(i);
+            return out;
+        }
+
+        function encodeSignedNumbers(nums) {
+            let out = "";
+            for (const num of nums) {
+                let v = num < 0 ? ~(num << 1) : (num << 1);
+                while (v >= 0x20) {
+                    out += String.fromCharCode((0x20 | (v & 0x1f)) + 63);
+                    v >>= 5;
+                }
+                out += String.fromCharCode(v + 63);
+            }
+            return out;
+        }
+
+        function decodeSignedNumbers(str) {
+            const nums = [];
+            let i = 0;
+            while (i < str.length) {
+                let result = 0;
+                let shift = 0;
+                let b;
+                do {
+                    b = str.charCodeAt(i++) - 63;
+                    result |= (b & 0x1f) << shift;
+                    shift += 5;
+                } while (b >= 0x20 && i < str.length);
+                nums.push((result & 1) ? ~(result >> 1) : (result >> 1));
+            }
+            return nums;
+        }
+
+        function deltas(values) {
+            let prev = 0;
+            return values.map(v => { const d = v - prev; prev = v; return d; });
+        }
+
+        function buildShareUrl() {
+            let tolerance = 8;
+            let idx = simplifyIndices(polylineCoords, tolerance);
+            while (idx.length > 450 && tolerance < 500) {
+                tolerance *= 1.5;
+                idx = simplifyIndices(polylineCoords, tolerance);
+            }
+            // Behold også et punkt for hver ~1/250 af ruten, så højdeprofilen overlever forenklingen.
+            if (routeEles.some(e => e !== null)) {
+                const keep = new Set(idx);
+                const step = Math.max(0.25, totalDist / 250);
+                let nextKm = step;
+                for (let i = 1; i < cumulativeKm.length - 1; i++) {
+                    if (cumulativeKm[i] >= nextKm) {
+                        keep.add(i);
+                        nextKm = cumulativeKm[i] + step;
+                    }
+                }
+                idx = Array.from(keep).sort((a, b) => a - b);
+            }
+            const lats = idx.map(i => Math.round(polylineCoords[i][0] * 1e5));
+            const lons = idx.map(i => Math.round(polylineCoords[i][1] * 1e5));
+            const interleaved = [];
+            const dLat = deltas(lats);
+            const dLon = deltas(lons);
+            for (let i = 0; i < idx.length; i++) interleaved.push(dLat[i], dLon[i]);
+            const params = new URLSearchParams();
+            params.set("rute", encodeSignedNumbers(interleaved));
+            const filled = filledEles();
+            if (filled) params.set("h", encodeSignedNumbers(deltas(idx.map(i => Math.round(filled[i])))));
+            if (routeName) params.set("n", routeName.slice(0, 80));
+            const start = parseDatoTid(els.startDate.value, els.startTime.value);
+            if (start) params.set("t", String(Math.round(start.getTime() / 60000)));
+            const speed = getSpeed();
+            if (speed) params.set("v", String(speed));
+            params.set("a", els.adjustToggle.checked ? "1" : "0");
+            const kms = pointCollection.filter(p => p.type === "user").map(p => p.dist.toFixed(2));
+            if (kms.length) params.set("k", kms.join(","));
+            return `${location.origin}${location.pathname}#${params.toString()}`;
+        }
+
+        async function shareRoute() {
+            if (polylineCoords.length < 2) return;
+            const url = buildShareUrl();
+            const start = parseDatoTid(els.startDate.value, els.startTime.value);
+            const hours = totalHours();
+            const when = start ? `${dayLabel(start).toLowerCase()} kl. ${formatTime24(start)}` : "";
+            const text = `🚴 ${routeName || "Cykeltur"}: ${fmtNum(totalDist, 0)} km${hours ? `, ca. ${durationLabel(hours)}` : ""}${when ? `, start ${when}` : ""}. Se vejret langs ruten:`;
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: routeName || "CykelVejr", text, url });
+                    return;
+                } catch (e) {
+                    if (e?.name === "AbortError") return;
+                }
+            }
+            try {
+                await navigator.clipboard.writeText(`${text} ${url}`);
+                setStatus("Link til turen er kopieret – indsæt det i en besked.");
+            } catch (e) {
+                prompt("Kopiér linket til turen:", url);
+            }
+        }
+
+        // Indlæser en delt tur fra adressens #-del. Returnerer true hvis en rute blev indlæst.
+        function importSharedRoute() {
+            if (!location.hash.startsWith("#rute=")) return false;
+            try {
+                const params = new URLSearchParams(location.hash.slice(1));
+                const nums = decodeSignedNumbers(params.get("rute") || "");
+                const coords = [];
+                let lat = 0;
+                let lon = 0;
+                for (let i = 0; i + 1 < nums.length; i += 2) {
+                    lat += nums[i];
+                    lon += nums[i + 1];
+                    coords.push([lat / 1e5, lon / 1e5]);
+                }
+                if (coords.length < 2) return false;
+                let eles = coords.map(() => null);
+                if (params.get("h")) {
+                    let e = 0;
+                    const hs = decodeSignedNumbers(params.get("h")).map(d => (e += d));
+                    if (hs.length === coords.length) eles = hs;
+                }
+                const v = parseFloat(params.get("v"));
+                if (Number.isFinite(v) && v >= 5 && v <= 80) els.speed.value = String(v);
+                if (params.has("a")) els.adjustToggle.checked = params.get("a") === "1";
+                const t = parseInt(params.get("t"), 10);
+                if (Number.isFinite(t)) {
+                    const start = new Date(t * 60000);
+                    if (start > new Date(Date.now() - 3600000) && datePicker && timePicker) {
+                        datePicker.setDate(start, false);
+                        timePicker.setDate(start, false);
+                    }
+                }
+                const name = params.get("n") || "Delt rute";
+                const ok = loadRouteData({ coords, eles, name }, { points: [] });
+                if (!ok) return false;
+                (params.get("k") || "").split(",").map(Number).filter(Number.isFinite).forEach(km => {
+                    const pt = pointAtDistance(Math.min(totalDist, Math.max(0, km)));
+                    if (pt) addPoint(pt.lat, pt.lon, null, "user", km, { render: false });
+                });
+                updateAll();
+                saveState();
+                history.replaceState(null, "", location.pathname + location.search);
+                setStatus(`Delt tur “${name}” er indlæst.`);
+                return true;
+            } catch (e) {
+                setStatus("Det delte link kunne ikke læses.");
+                return false;
+            }
         }
 
         // ---------- Højdeprofil ----------
@@ -1913,6 +2651,7 @@
             els.emptyState.hidden = hasRoute;
             els.routeContent.hidden = !hasRoute;
             els.refreshBtn.hidden = !hasRoute;
+            els.shareBtn.hidden = !hasRoute;
             els.fitBtn.hidden = !hasRoute;
             els.routeSubtitle.textContent = hasRoute ? (routeName || "Din rute") : "Vejret langs din rute – når du er der";
             els.routeSubtitle.title = hasRoute ? (routeName || "") : "";
@@ -1924,7 +2663,8 @@
 
             const speed = getSpeed();
             const start = parseDatoTid(els.startDate.value, els.startTime.value);
-            const durationHours = speed ? totalDist / speed : null;
+            const durationHours = totalHours();
+            const avgSpeed = durationHours ? totalDist / durationHours : speed;
             const end = start && durationHours ? new Date(start.getTime() + durationHours * 3600000) : null;
             const sameDay = start && end && start.toDateString() === end.toDateString();
             els.hero.innerHTML = `
@@ -1936,7 +2676,8 @@
                 <div class="hero-chips">
                     <span>📏 ${fmtNum(totalDist)} km</span>
                     ${elevation ? `<span>⛰️ ${Math.round(elevation.gain)} hm</span>` : ""}
-                    ${speed ? `<span>🚴 ${fmtNum(speed)} km/t</span>` : ""}
+                    ${avgSpeed ? `<span>🚴 ${timeModel?.adjusted ? "Ø " : ""}${fmtNum(avgSpeed)} km/t</span>` : ""}
+                    ${timeModel?.adjusted ? `<span>⚙️ ${timeModel.withWind ? "Bakker + vind" : "Bakker"}</span>` : ""}
                 </div>
             `;
             renderElevationProfile();
@@ -1957,7 +2698,7 @@
                 card.id = `card-${p.id}`;
                 card.innerHTML = `
                     <div class="pt-time">
-                        <b>${passage ? formatTime24(passage) : "–"}</b>
+                        <b id="time-${p.id}">${passage ? formatTime24(passage) : "–"}</b>
                         <span>${fmtNum(p.dist, p.dist < 10 ? 1 : 0)} km</span>
                         <div class="dot ${p.type}">${dotLabel}</div>
                     </div>
@@ -1987,11 +2728,16 @@
         // ---------- Faner ----------
 
         function selectTab(name) {
-            const overview = name === "overview";
-            els.tabOverviewBtn.setAttribute("aria-selected", String(overview));
-            els.tabPointsBtn.setAttribute("aria-selected", String(!overview));
-            els.tabOverview.hidden = !overview;
-            els.tabPoints.hidden = overview;
+            const tabs = [
+                ["overview", els.tabOverviewBtn, els.tabOverview],
+                ["points", els.tabPointsBtn, els.tabPoints],
+                ["routes", els.tabRoutesBtn, els.tabRoutes]
+            ];
+            tabs.forEach(([key, btn, panel]) => {
+                btn.setAttribute("aria-selected", String(key === name));
+                panel.hidden = key !== name;
+            });
+            if (name === "routes") renderRouteLibrary();
         }
 
         // ---------- Bottom sheet (mobil) ----------
@@ -2114,6 +2860,31 @@
             await Promise.all(Array.from({ length: Math.min(WEATHER_CONCURRENCY, queue.length) }, worker));
             if (runId !== weatherRunId) return;
 
+            // Når vinden kendes, regnes passagetiderne om, og vejret vælges igen for de nye tider
+            // (prognoserne ligger allerede i cachen).
+            if (els.adjustToggle.checked && timeModel && !timeModel.withWind) {
+                timeModel = buildTimeModel(true);
+                for (const p of queue) {
+                    const target = pointPassageTime(p);
+                    if (!target) continue;
+                    try {
+                        const { ts, reason, timeseries } = await fetchWeather(p, target);
+                        if (runId !== weatherRunId) return;
+                        const box = document.getElementById(`weather-${p.id}`);
+                        if (!ts) {
+                            p.weather = null;
+                            if (box) box.innerHTML = unavailableHtml(reason);
+                            continue;
+                        }
+                        p.weather = extractWeather(ts, target, timeseries, p);
+                        if (box) box.innerHTML = weatherHtml(p.weather);
+                    } catch (e) { /* første runde har allerede vist fejlen */ }
+                }
+                if (runId !== weatherRunId) return;
+                updatePassageLabels();
+                updateStats();
+            }
+
             updatePointMarkers();
             windShare = renderWindRoute();
             renderSummary();
@@ -2132,6 +2903,8 @@
             pointCollection.forEach(p => { p.weather = null; });
             windLayer.clearLayers();
             windShare = null;
+            segmentWindCache = null;
+            timeModel = buildTimeModel(false);
             updateStats();
             renderListSkeleton();
             renderSummary();
@@ -2175,25 +2948,58 @@
             totalDist = 0;
             elevation = null;
             routeName = null;
-            currentGpx = null;
+            routeId = null;
+            routeGrades = null;
+            timeModel = null;
+            segmentWindCache = null;
             weatherCache.clear();
             weatherRunId++;
         }
 
-        function loadRoute(text, fileName = null, savedPoints = null) {
+        // Fjerner punkter tættere end ca. 15 m – giver mindre data at gemme og dele uden at ændre ruten synligt.
+        function decimateRoute(coords, eles, minMeters = 15) {
+            const outC = [coords[0]];
+            const outE = [eles[0] ?? null];
+            let last = L.latLng(coords[0]);
+            for (let i = 1; i < coords.length - 1; i++) {
+                const ll = L.latLng(coords[i]);
+                if (last.distanceTo(ll) >= minMeters) {
+                    outC.push(coords[i]);
+                    outE.push(eles[i] ?? null);
+                    last = ll;
+                }
+            }
+            outC.push(coords[coords.length - 1]);
+            outE.push(eles[eles.length - 1] ?? null);
+            return { coords: outC, eles: outE };
+        }
+
+        function loadRoute(text, fileName = null) {
             const parsed = parseGpx(text);
             if (parsed.coords.length < 2) {
                 setStatus("GPX-filen mangler rutedata (trkpt/rtept-punkter).");
                 return false;
             }
+            const slim = decimateRoute(parsed.coords, parsed.eles);
+            const name = parsed.name || (fileName ? fileName.replace(/\.gpx$/i, "") : null);
+            // Samme rute uploadet igen genbruger den gemte rute og dens vejrpunkter.
+            const existing = loadLibrary().find(r => r.fp === routeFingerprint(slim.coords));
+            return loadRouteData(
+                { coords: slim.coords, eles: slim.eles, name },
+                { id: existing?.id, points: existing?.points }
+            );
+        }
 
+        function loadRouteData(data, { id = null, points = null } = {}) {
+            if (!data?.coords || data.coords.length < 2) return false;
             resetRoute();
-            polylineCoords = parsed.coords;
+            polylineCoords = data.coords;
             buildCumulativeDistances(polylineCoords);
-            elevation = computeElevation(parsed.eles);
-            routeEles = parsed.eles;
-            routeName = parsed.name || (fileName ? fileName.replace(/\.gpx$/i, "") : null);
-            currentGpx = { text, name: fileName };
+            routeEles = data.eles && data.eles.length === data.coords.length ? data.eles : data.coords.map(() => null);
+            elevation = computeElevation(routeEles);
+            routeGrades = computeGrades();
+            routeName = data.name || null;
+            routeId = id || `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
             L.polyline(polylineCoords, { color: "#ffffff", weight: 9, opacity: 0.9, interactive: false }).addTo(routeLayer);
             routeLine = L.polyline(polylineCoords, { color: "#2f6bff", weight: 5, opacity: 1 }).addTo(routeLayer);
@@ -2202,9 +3008,9 @@
             const last = polylineCoords[polylineCoords.length - 1];
             addPoint(first[0], first[1], "Start", "start", 0, { render: false });
             addPoint(last[0], last[1], "Mål", "finish", totalDist, { render: false });
-            (savedPoints || []).forEach(sp => {
+            (points || []).forEach(sp => {
                 if (![sp?.lat, sp?.lon, sp?.dist].every(Number.isFinite)) return;
-                addPoint(sp.lat, sp.lon, sp.name || null, "user", sp.dist, { render: false });
+                addPoint(sp.lat, sp.lon, sp.name || null, "user", Math.min(sp.dist, totalDist), { render: false });
             });
 
             updateAll();
@@ -2217,7 +3023,8 @@
             resetRoute();
             saveState();
             updateAll();
-            setStatus("Ruten er fjernet. Upload en GPX-rute for at starte.");
+            renderRouteLibrary();
+            setStatus("Ruten er lukket. Den ligger stadig under dine gemte ruter.");
         }
 
         async function handleGpxFile(file) {
@@ -2293,11 +3100,28 @@
         });
         els.autoPointsBtn.addEventListener("click", addAutoPoints);
         els.clearRouteBtn.addEventListener("click", () => {
-            if (confirm("Vil du fjerne ruten og alle vejrpunkter?")) clearRoute();
+            clearRoute();
         });
         els.fitBtn.addEventListener("click", fitRouteInVisibleArea);
         els.tabOverviewBtn.addEventListener("click", () => selectTab("overview"));
         els.tabPointsBtn.addEventListener("click", () => selectTab("points"));
+        els.tabRoutesBtn.addEventListener("click", () => selectTab("routes"));
+        els.routeList.addEventListener("click", handleRouteListClick);
+        els.emptyRouteList.addEventListener("click", handleRouteListClick);
+        [els.routeList, els.emptyRouteList].forEach(list => list.addEventListener("keydown", (e) => {
+            if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open-route]")) {
+                e.preventDefault();
+                handleRouteListClick(e);
+            }
+        }));
+        els.shareBtn.addEventListener("click", shareRoute);
+        els.adjustToggle.addEventListener("change", () => {
+            els.adjustHint.textContent = els.adjustToggle.checked
+                ? "Farten er din fart på fladt uden vind"
+                : "Samme fart hele vejen";
+            updateAll();
+            saveState();
+        });
 
         els.elevationProfile.addEventListener("click", (event) => {
             const svg = els.elevationProfile.querySelector("svg");
@@ -2331,14 +3155,40 @@
 
         const savedState = loadState();
         if (savedState?.speed) els.speed.value = savedState.speed;
+        if (typeof savedState?.adjust === "boolean") els.adjustToggle.checked = savedState.adjust;
+        els.adjustHint.textContent = els.adjustToggle.checked ? "Farten er din fart på fladt uden vind" : "Samme fart hele vejen";
         initPickers();
         applySheet("half", false);
+        renderRouteLibrary();
 
-        let restored = false;
-        if (savedState?.gpx?.text) {
+        let restored = importSharedRoute();
+        if (!restored && savedState?.routeId) {
+            const entry = loadLibrary().find(r => r.id === savedState.routeId);
+            if (entry) {
+                try {
+                    restored = loadRouteData(
+                        { coords: entry.coords, eles: entry.eles || entry.coords.map(() => null), name: entry.name },
+                        { id: entry.id, points: entry.points }
+                    );
+                    if (restored) setStatus(`Din seneste rute “${entry.name || "Rute"}” er gendannet.`);
+                } catch (e) {
+                    restored = false;
+                }
+            }
+        }
+        // Ældre version gemte hele GPX-filen – flyt den over i de gemte ruter.
+        if (!restored && savedState?.gpx?.text) {
             try {
-                restored = loadRoute(savedState.gpx.text, savedState.gpx.name, savedState.points);
-                if (restored) setStatus(`Din seneste rute${routeName ? ` “${routeName}”` : ""} er gendannet.`);
+                restored = loadRoute(savedState.gpx.text, savedState.gpx.name);
+                if (restored) {
+                    (savedState.points || []).forEach(sp => {
+                        if (![sp?.lat, sp?.lon, sp?.dist].every(Number.isFinite)) return;
+                        addPoint(sp.lat, sp.lon, sp.name || null, "user", sp.dist, { render: false });
+                    });
+                    updateAll();
+                    saveState();
+                    setStatus(`Din seneste rute${routeName ? ` “${routeName}”` : ""} er gendannet.`);
+                }
             } catch (e) {
                 restored = false;
             }
